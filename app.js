@@ -14,7 +14,7 @@ const clock = s => isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s 
 const node = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const btn = (textContent, onclick, className = "") => node("button", { type: "button", textContent, onclick, className });
 const field = (value, label, save) => node("input", { type: "text", value, ariaLabel: label, placeholder: label, onchange: e => save(e.target.value.trim()) });
-const myName = () => user.user_metadata?.name || user.email.split("@")[0];
+const myName = () => user.user_metadata?.name || (user.email || "Visitante").split("@")[0];
 function twice(label, action) {
   let t; const b = btn(label, () => {
     if (b.dataset.armed) { clearTimeout(t); return run(action); }
@@ -278,7 +278,9 @@ $("signup").onclick = () => { if (!$("auth").reportValidity()) return; say(""); 
   const d = await q(sb.auth.signUp({ email: $("email").value.trim(), password: $("pass").value, options: { data: { name } } }));
   if (!d.session) say("Confirme o e-mail para entrar (ou desligue a confirmação no Supabase).");
 }); };
-$("out").onclick = () => run(async () => { await q(sb.auth.signOut()); });
+$("guest").onclick = () => { say(""); run(async () => { await q(sb.auth.signInAnonymously({ options: { data: { name: $("who").value.trim().slice(0, 60) || "Visitante" } } })); }); };
+$("out").onclick = () => run(async () => {
+  if (user?.is_anonymous && !confirm("Você entrou sem conta. Se sair, perde o acesso ao que criou. Sair mesmo assim?")) return; await q(sb.auth.signOut()); });
 
 if (SUPABASE_URL.startsWith("COLE")) say("Falta preencher a URL e a chave do Supabase no arquivo app.js.");
 else {
