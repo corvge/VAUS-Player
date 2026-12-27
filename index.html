@@ -68,6 +68,15 @@ h2.gap{margin-top:20px}
 
 input[type=email],input[type=password]{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%;margin-bottom:8px}
 #auth input[type=text]{margin-bottom:8px}
+/* login no celular */
+@media (max-width:899px){
+.wrap:has(>#auth:not([hidden])){display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.wrap:has(>#auth:not([hidden]))>header{justify-content:center;text-align:center}
+.wrap:has(>#auth:not([hidden])) h1{padding-left:.35em}
+.wrap:has(>#auth:not([hidden])) .sub{padding-left:.5em}
+.wrap>#auth{margin:auto 0}
+.wrap:has(>#auth:not([hidden]))>footer{margin:0!important}
+}
 /* computador */
 @media (min-width:900px){
 .wrap{max-width:1200px;padding:16px 32px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr auto;column-gap:48px;align-content:start}
@@ -94,6 +103,7 @@ nav{grid-area:2/1;grid-template-columns:1fr}
   <input type="text" id="who" placeholder="Seu nome (só ao criar conta)" autocomplete="name">
   <input type="email" id="email" placeholder="E-mail" autocomplete="email" required>
   <input type="password" id="pass" placeholder="Senha (mínimo 8)" autocomplete="current-password" minlength="8" required>
+  <label style="display:flex;align-items:center;gap:8px;min-height:36px"><input type="checkbox" id="remember" style="width:20px;height:20px;accent-color:var(--fg)">Lembrar meu nome e e-mail</label>
   <div class="row"><button class="solid" id="login">Entrar</button><button type="button" id="signup">Criar conta</button></div>
   <button type="button" class="wide" id="guest">Entrar sem conta</button>
 </form>
@@ -133,6 +143,22 @@ nav{grid-area:2/1;grid-template-columns:1fr}
 const wide = matchMedia("(min-width:900px)"), editRow = document.getElementById("edit");
 const place = () => wide.matches ? document.getElementById("notesBox").prepend(editRow) : document.getElementById("seek").before(editRow);
 wide.addEventListener("change", place); place();
+
+// lembrar nome e e-mail (a senha nunca é salva aqui)
+const byId = id => document.getElementById(id), KEY_LOGIN = "vaus-login";
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY_LOGIN));
+  if (saved) { byId("who").value = saved.name; byId("email").value = saved.email; byId("remember").checked = true; }
+} catch {}
+const keep = () => {
+  try {
+    if (byId("remember").checked) localStorage.setItem(KEY_LOGIN, JSON.stringify({ name: byId("who").value, email: byId("email").value }));
+    else localStorage.removeItem(KEY_LOGIN);
+  } catch {}
+};
+byId("auth").addEventListener("submit", keep);
+byId("signup").addEventListener("click", keep);
+byId("remember").addEventListener("change", e => { if (!e.target.checked) keep(); });
 </script>
 </body>
 </html>
