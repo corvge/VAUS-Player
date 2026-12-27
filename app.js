@@ -1,6 +1,6 @@
 // ===== Preencha com os dados do seu projeto (são chaves públicas) =====
-const SUPABASE_URL = https://qdunspxhtgpcqatqimqw.supabase.co;
-const SUPABASE_KEY = sb_publishable_GQ_KAWbi2J1WENon09zFCw_m7_a7Qpd;
+const SUPABASE_URL =  "https://qdunspxhtgpcqatqimqw.supabase.co";
+const SUPABASE_KEY =  "sb_publishable_GQ_KAWbi2J1WENon09zFCw_m7_a7Qpd";
 // NUNCA coloque aqui a chave secret / service_role.
 
 const $ = id => document.getElementById(id);
