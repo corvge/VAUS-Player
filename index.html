@@ -70,14 +70,17 @@ input[type=email],input[type=password]{font:inherit;color:inherit;background:var
 #auth input[type=text]{margin-bottom:8px}
 /* computador */
 @media (min-width:900px){
-.wrap{max-width:1000px;padding:32px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr auto;column-gap:48px;align-content:start}
+.wrap{max-width:1200px;padding:16px 32px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr auto;column-gap:48px;align-content:start}
 .wrap>*{grid-column:1/-1;min-width:0}
 #app:not([hidden]),#vPlayer:not([hidden]){display:contents}
 .wrap>header{grid-area:1/1}
 nav{grid-area:2/1;grid-template-columns:1fr}
 .wrap>#msg{grid-area:3/1}
 #notesBox{grid-area:4/1}
-#deck,#vAlbums,#vProjects{grid-area:1/2/5/3;width:100%;max-width:420px;justify-self:center}
+#deck,#vAlbums,#vProjects{grid-area:1/2/5/3;width:100%;justify-self:center}
+#deck{max-width:max(320px,calc(100vh - 210px));max-width:max(320px,calc(100dvh - 210px))}
+#deck #name{text-align:center;margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#deck .ctl{margin-bottom:0}
 .wrap>footer{grid-row:5}
 .wrap:has(>#app[hidden]){display:block;max-width:460px}
 }
@@ -125,5 +128,11 @@ nav{grid-area:2/1;grid-template-columns:1fr}
 <audio id="audio" preload="metadata"></audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
+<script>
+// no computador, Renomear e Trocar capa ficam na esquerda
+const wide = matchMedia("(min-width:900px)"), editRow = document.getElementById("edit");
+const place = () => wide.matches ? document.getElementById("notesBox").prepend(editRow) : document.getElementById("seek").before(editRow);
+wide.addEventListener("change", place); place();
+</script>
 </body>
 </html>
