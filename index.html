@@ -70,13 +70,16 @@ input[type=email],input[type=password]{font:inherit;color:inherit;background:var
 #auth input[type=text]{margin-bottom:8px}
 /* computador */
 @media (min-width:900px){
-.wrap{max-width:1100px;padding:24px 32px}
-nav{max-width:460px}
-#vPlayer:not([hidden]){display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);grid-template-rows:repeat(6,auto) 1fr;column-gap:40px;align-content:start}
-#vPlayer>*{grid-column:1;min-width:0}
-#vPlayer>#notesBox{grid-column:2;grid-row:1/span 7}
-.grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-.bigcover{width:280px}
+.wrap{max-width:1000px;padding:32px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr auto;column-gap:48px;align-content:start}
+.wrap>*{grid-column:1/-1;min-width:0}
+#app:not([hidden]),#vPlayer:not([hidden]){display:contents}
+.wrap>header{grid-area:1/1}
+nav{grid-area:2/1;grid-template-columns:1fr}
+.wrap>#msg{grid-area:3/1}
+#notesBox{grid-area:4/1}
+#deck,#vAlbums,#vProjects{grid-area:1/2/5/3;width:100%;max-width:420px;justify-self:center}
+.wrap>footer{grid-row:5}
+.wrap:has(>#app[hidden]){display:block;max-width:460px}
 }
 </style>
 </head>
@@ -94,12 +97,14 @@ nav{max-width:460px}
 <div id="app" hidden>
 <nav><button data-tab="player">Player</button><button data-tab="albums">Álbuns</button><button data-tab="projects">Projetos</button></nav>
 <main id="vPlayer">
+  <div id="deck">
   <button id="cover" aria-label="Trocar capa"></button>
   <div id="name"></div>
   <div class="row" id="edit"><button id="btnName">Renomear</button><button id="btnCover">Trocar capa</button></div>
   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posição da música">
   <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
   <div class="ctl"><button id="prev" aria-label="Música anterior">⏮&#xFE0E;</button><button id="back">−10s</button><button id="play" class="solid">Tocar</button><button id="fwd">+10s</button><button id="next" aria-label="Próxima música">⏭&#xFE0E;</button></div>
+  </div>
   <section id="notesBox">
     <h2>Notas</h2><div id="notes"></div>
     <textarea id="text" rows="2" placeholder="O que precisa alterar?"></textarea>
