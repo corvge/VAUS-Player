@@ -40,6 +40,22 @@ async function sign(paths) {
   for (const r of await q(files().createSignedUrls(list, 60 * 60 * 12))) if (r.signedUrl) urls[r.path] = r.signedUrl;
 }
 
+// ---------- links públicos ----------
+function shareBox(kind, id, albumId, label) {
+  const box = node("div", {});
+  const open = btn(label, () => run(async () => {
+    let s = await q(sb.from("shares").select("code").eq("target", id).maybeSingle());
+    s ||= await q(sb.from("shares").insert({ kind, target: id, album_id: albumId }).select("code").single());
+    const link = new URL("s.html?s=" + s.code, location.href).href;
+    const input = node("input", { type: "text", readOnly: true, value: link, ariaLabel: "Link público" });
+    const copy = btn("Copiar link público", async () => { try { await navigator.clipboard.writeText(link); copy.textContent = "Copiado"; } catch { input.select(); } }, "solid");
+    const off = btn("Desativar link", () => run(async () => { await q(sb.from("shares").delete().eq("target", id)); box.replaceChildren(open); }));
+    box.replaceChildren(input, node("div", { className: "row" }, copy, off));
+  }), "wide");
+  box.append(open);
+  return box;
+}
+
 // ---------- carregar ----------
 async function loadAlbums() {
   albums = await q(sb.from("albums").select("*").order("created"));
@@ -76,6 +92,8 @@ function renderPlayer() {
   $("play").textContent = $("miniPlay").textContent = audio.paused ? "Tocar" : "Pausar";
   $("mini").hidden = !cur || tab === "player";
   $("miniName").textContent = cur?.name || "";
+  const sh = $("shareTrack");
+  if (sh.dataset.id !== (cur?.id || "")) { sh.dataset.id = cur?.id || ""; sh.replaceChildren(...(cur ? [shareBox("track", cur.id, cur.album_id, "Compartilhar faixa")] : [])); }
   $("notes").replaceChildren(...(cur?.notes || []).slice().sort((a, b) => a.done - b.done || a.at - b.at).map(n =>
     node("div", { className: "note" + (n.done ? " done" : "") },
       btn(clock(n.at), () => { audio.currentTime = n.at; start(); }),
@@ -114,6 +132,7 @@ function renderAlbums() {
       field(t.name, "Nome da faixa", v => v && run(async () => { await q(sb.from("tracks").update({ name: v }).eq("id", t.id)); t.name = v; renderPlayer(); })),
       btn("›", () => { queue = tracks.slice(); select(t); tab = "player"; show(); }))),
     btn("+ Enviar faixas (até 50 MB cada)", () => $("fAudio").click(), "solid wide"),
+    shareBox("album", a.id, a.id, "Compartilhar álbum (só ouvir)"),
     node("h2", { className: "gap", textContent: "Colaboradores" }),
     node("p", { textContent: (a.members || []).map(m => m.name).join(", ") }),
     node("p", { className: "msg", textContent: "Quem abrir este link e criar conta entra no álbum e pode editar. Envie só para quem você confia." }),
@@ -147,6 +166,7 @@ function renderProjects() {
           })))).reverse(),
         node("textarea", { rows: 2, value: p.note, placeholder: "O que precisa alterar?", onchange: e => patch("note", e.target.value) }),
         btn("Enviar nova versão", () => pickProject(p), "wide"),
+        shareBox("project", p.id, p.album_id, "Compartilhar projeto"),
         twice("Excluir projeto", async () => {
           if (vs.length) await q(files().remove(vs.map(v => v.path)));
           await q(sb.from("projects").delete().eq("id", p.id)); await loadAlbum(); show();

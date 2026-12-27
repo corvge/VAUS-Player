@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VAUS</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0 auto;max-width:460px;padding:16px;background:#000;color:#d6d6d6;font:16px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+img,audio{width:100%}img{border-radius:16px}
+section{border-top:1px solid #2a2a2a;padding:10px 0}
+button{background:#111;color:inherit;border:1px solid #2a2a2a;border-radius:8px;margin-right:8px;padding:6px 10px}
+footer{color:#8a8a8a;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<main id="m">Carregando…</main>
+<footer>Criado por Patrick de Oliveira.<br>Sem uso comercial, apenas para testes.</footer>
+<script>
+const URL_ = "https://qdunspxhtgpcqatqimqw.supabase.co", KEY = "sb_publishable_GQ_KAWbi2J1WENon09zFCw_m7_a7Qpd";
+const el = (tag, text = "", props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props);
+const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+(async () => {
+  const m = document.getElementById("m");
+  try {
+    const r = await fetch(URL_ + "/functions/v1/share", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ code: new URLSearchParams(location.search).get("s") }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || d.message);
+    m.replaceChildren(el("h1", d.title));
+    if (d.cover) m.append(el("img", "", { src: d.cover, alt: "" }));
+    if (d.project) m.append(el("p", "Programa: " + d.project.daw), el("p", d.project.note));
+    for (const t of d.tracks) {
+      const audio = el("audio", "", { controls: true, preload: "none", src: t.url });
+      audio.onplay = () => document.querySelectorAll("audio").forEach(a => a !== audio && a.pause());
+      const s = el("section");
+      s.append(el("h3", t.name), audio);
+      for (const n of t.notes.sort((a, b) => a.at - b.at)) {
+        const p = el("p");
+        p.append(el("button", clock(n.at), { onclick: () => { audio.currentTime = n.at; audio.play(); } }), (n.done ? "✓ " : "") + n.text + (n.author ? " — " + n.author : ""));
+        s.append(p);
+      }
+      m.append(s);
+    }
+  } catch (e) { m.textContent = "Não deu certo: " + e.message; }
+})();
+</script>
+</body>
+</html>
