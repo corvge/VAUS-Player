@@ -229,11 +229,34 @@ function renderProjects() {
     }));
 }
 
+// ---------- continuar de onde parou (guardado neste aparelho) ----------
+const RESUME = "vaus-ultima";
+let resumeAt = 0; // ponto ainda não aplicado ao áudio
+function remember() {
+  if (!cur || !user) return;
+  try { localStorage.setItem(RESUME, JSON.stringify({ user: user.id, album: cur.album_id, track: cur.id, at: resumeAt || audio.currentTime })); } catch {}
+}
+async function restore() {
+  let s; try { s = JSON.parse(localStorage.getItem(RESUME)); } catch {}
+  if (cur || !s || s.user !== user?.id) return;
+  const a = albums.find(x => x.id === s.album);
+  if (!a) return;
+  album = a; await loadAlbum();
+  const t = tracks.find(x => x.id === s.track);
+  if (!t || cur) return show();
+  cur = t; queue = tracks.slice(); resumeAt = s.at || 0;
+  audio.src = urls[t.path] || "";
+  $("cur").textContent = clock(resumeAt);
+  tab = "player"; show();
+}
+addEventListener("pagehide", remember);
+document.addEventListener("visibilitychange", () => { if (document.hidden) remember(); });
+
 // ---------- player ----------
 const start = () => { if (cur) audio.play().catch(() => renderPlayer()); };
 function select(t) {
-  if (cur?.id !== t.id) { cur = t; audio.src = urls[t.path] || ""; $("seek").value = 0; mark = null; draft = ""; }
-  renderPlayer(); start();
+  if (cur?.id !== t.id) { resumeAt = 0; cur = t; audio.src = urls[t.path] || ""; $("seek").value = 0; mark = null; draft = ""; }
+  renderPlayer(); remember(); start();
 }
 function stop() { cur = null; audio.pause(); audio.removeAttribute("src"); audio.load(); }
 function step(d) { if (!cur || !queue.length) return; const i = queue.findIndex(t => t.id === cur.id); select(queue[(i + d + queue.length) % queue.length]); }
@@ -241,10 +264,10 @@ const jump = s => { if (cur) audio.currentTime = Math.max(0, Math.min(audio.dura
 $("play").onclick = $("miniPlay").onclick = () => !cur ? (tab = "albums", show()) : audio.paused ? start() : audio.pause();
 $("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
 $("back").onclick = () => jump(-10); $("fwd").onclick = () => jump(10);
-audio.onplay = audio.onpause = () => { renderCover(); $("play").textContent = $("miniPlay").textContent = audio.paused ? "Tocar" : "Pausar"; };
+audio.onplay = audio.onpause = () => { remember(); renderCover(); $("play").textContent = $("miniPlay").textContent = audio.paused ? "Tocar" : "Pausar"; };
 audio.onended = () => { if (queue.findIndex(t => t.id === cur?.id) < queue.length - 1) step(1); };
-audio.onloadedmetadata = () => { $("dur").textContent = clock(audio.duration); renderNotes(); };
-audio.ontimeupdate = () => { $("cur").textContent = clock(audio.currentTime); if (audio.duration) $("seek").value = audio.currentTime / audio.duration * 1000; };
+audio.onloadedmetadata = () => { if (resumeAt) { audio.currentTime = resumeAt < audio.duration - 2 ? resumeAt : 0; resumeAt = 0; } $("dur").textContent = clock(audio.duration); renderNotes(); };
+audio.ontimeupdate = () => { remember(); $("cur").textContent = clock(audio.currentTime); if (audio.duration) $("seek").value = audio.currentTime / audio.duration * 1000; };
 $("seek").oninput = () => { if (audio.duration) audio.currentTime = $("seek").value / 1000 * audio.duration; };
 $("miniName").onclick = () => { tab = "player"; show(); };
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => { tab = b.dataset.tab; say(""); run(async () => { show(); await refresh(); }); });
@@ -361,6 +384,7 @@ async function enter(session) {
       await loadAlbums(); album = albums.find(a => a.id === id) || null;
     }
     await refresh();
+    if (!code) await restore();
   });
 }
 $("auth").onsubmit = e => { e.preventDefault(); say(""); run(async () => { await q(sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value })); }); };
