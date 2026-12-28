@@ -94,13 +94,47 @@ function renderPlayer() {
   $("miniName").textContent = cur?.name || "";
   const sh = $("shareTrack");
   if (sh.dataset.id !== (cur?.id || "")) { sh.dataset.id = cur?.id || ""; sh.replaceChildren(...(cur ? [shareBox("track", cur.id, cur.album_id, "Compartilhar faixa")] : [])); }
-  $("notes").replaceChildren(...(cur?.notes || []).slice().sort((a, b) => a.done - b.done || a.at - b.at).map(n =>
-    node("div", { className: "note" + (n.done ? " done" : "") },
-      btn(clock(n.at), () => { audio.currentTime = n.at; start(); }),
-      node("p", { textContent: n.text + (n.author ? "  — " + n.author : "") }),
-      btn(n.done ? "↺" : "✓", () => run(async () => { await q(sb.from("notes").update({ done: !n.done }).eq("id", n.id)); n.done = !n.done; renderPlayer(); })),
-      btn("✕", () => run(async () => { await q(sb.from("notes").delete().eq("id", n.id)); cur.notes.splice(cur.notes.indexOf(n), 1); renderPlayer(); })))));
+  renderNotes();
 }
+// ---------- marcadores de notas ----------
+let mark = null, draft = ""; // mark = { track, at }
+const near = (n, at) => Math.abs(n.at - at) < 1;
+function renderNotes() {
+  if (mark && mark.track !== cur?.id) mark = null;
+  const all = cur?.notes || [], dur = audio.duration, points = [];
+  for (const n of all.slice().sort((a, b) => a.at - b.at)) if (!points.some(at => near(n, at))) points.push(n.at);
+  if (mark && !points.some(at => Math.abs(at - mark.at) < 1)) points.push(mark.at);
+  $("marks").replaceChildren(...(dur ? points.map(at => {
+    const b = btn("✎", () => openMark(at));
+    b.style.left = `calc(8px + (100% - 16px) * ${Math.min(1, at / dur)})`;
+    b.ariaLabel = "Nota em " + clock(at); b.ariaPressed = !!mark && near(mark, at);
+    return b;
+  }) : []));
+  const box = $("notes");
+  box.hidden = !mark;
+  if (!mark) return box.replaceChildren();
+  const text = node("textarea", { rows: 2, value: draft, maxLength: 4000, placeholder: "O que precisa alterar?", oninput: () => draft = text.value });
+  box.replaceChildren(
+    node("h2", { textContent: "Nota em " + clock(mark.at) }),
+    ...all.filter(n => near(n, mark.at)).map(n => node("div", { className: "note" + (n.done ? " done" : "") },
+      node("p", { textContent: n.text + (n.author ? "  — " + n.author : "") }),
+      btn(n.done ? "↺" : "✓", () => run(async () => { await q(sb.from("notes").update({ done: !n.done }).eq("id", n.id)); n.done = !n.done; renderNotes(); })),
+      btn("✕", () => run(async () => { await q(sb.from("notes").delete().eq("id", n.id)); cur.notes.splice(cur.notes.indexOf(n), 1); renderNotes(); })))),
+    text,
+    node("div", { className: "row" }, btn("Salvar nota", saveNote, "solid"), btn("Fechar", () => { mark = null; draft = ""; renderNotes(); })));
+}
+function openMark(at) {
+  const t = cur;
+  mark = { track: t.id, at }; draft = ""; audio.currentTime = at; renderNotes();
+  // busca notas novas de quem recebeu o link
+  run(async () => { t.notes = await q(sb.from("notes").select("*").eq("track_id", t.id)); if (cur !== t) return; const typing = document.activeElement?.tagName === "TEXTAREA"; renderNotes(); if (typing) $("notes").querySelector("textarea")?.focus(); });
+}
+const saveNote = () => run(async () => {
+  const text = draft.trim(), t = cur, m = mark;
+  if (!t || !m || !text) return;
+  const n = await q(sb.from("notes").insert({ track_id: t.id, at: m.at, text, author: myName() }).select().single());
+  (t.notes ||= []).push(n); draft = ""; renderNotes();
+});
 function albumPicker() {
   const s = node("select", { ariaLabel: "Álbum", onchange: () => run(async () => { album = albums.find(a => a.id === s.value) || null; await loadAlbum(); show(); }) },
     new Option("Escolha um álbum…", ""), ...albums.map(a => new Option(a.name, a.id, false, a.id === album?.id)));
@@ -177,7 +211,7 @@ function renderProjects() {
 // ---------- player ----------
 const start = () => { if (cur) audio.play().catch(() => renderPlayer()); };
 function select(t) {
-  if (cur?.id !== t.id) { cur = t; audio.src = urls[t.path] || ""; $("seek").value = 0; $("text").value = ""; }
+  if (cur?.id !== t.id) { cur = t; audio.src = urls[t.path] || ""; $("seek").value = 0; mark = null; draft = ""; }
   renderPlayer(); start();
 }
 function stop() { cur = null; audio.pause(); audio.removeAttribute("src"); audio.load(); }
@@ -188,16 +222,32 @@ $("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
 $("back").onclick = () => jump(-10); $("fwd").onclick = () => jump(10);
 audio.onplay = audio.onpause = () => { $("play").textContent = $("miniPlay").textContent = audio.paused ? "Tocar" : "Pausar"; };
 audio.onended = () => { if (queue.findIndex(t => t.id === cur?.id) < queue.length - 1) step(1); };
-audio.onloadedmetadata = () => $("dur").textContent = clock(audio.duration);
+audio.onloadedmetadata = () => { $("dur").textContent = clock(audio.duration); renderNotes(); };
 audio.ontimeupdate = () => { $("cur").textContent = clock(audio.currentTime); if (audio.duration) $("seek").value = audio.currentTime / audio.duration * 1000; };
 $("seek").oninput = () => { if (audio.duration) audio.currentTime = $("seek").value / 1000 * audio.duration; };
 $("miniName").onclick = () => { tab = "player"; show(); };
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => { tab = b.dataset.tab; say(""); run(async () => { show(); await refresh(); }); });
-$("addNote").onclick = () => run(async () => {
-  const text = $("text").value.trim(), t = cur;
-  if (!t || !text) return;
-  const n = await q(sb.from("notes").insert({ track_id: t.id, at: audio.currentTime || 0, text, author: myName() }).select().single());
-  (t.notes ||= []).push(n); $("text").value = ""; renderPlayer();
+$("addNote").onclick = () => {
+  if (!cur) return;
+  if (!audio.duration) return say("Espere a música carregar.");
+  openMark(audio.currentTime);
+  $("notes").querySelector("textarea").focus();
+};
+
+// ---------- redefinir senha ----------
+$("forgot").onclick = () => { $("forgotBox").hidden = !$("forgotBox").hidden; $("resetEmail").value ||= $("email").value; };
+$("sendReset").onclick = () => run(async () => {
+  const email = $("resetEmail").value.trim();
+  if (!email) return say("Digite o e-mail da conta.");
+  await q(sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }));
+  say("Se houver uma conta com esse e-mail, o link chegará em instantes.");
+});
+$("resetEmail").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("sendReset").click(); } };
+$("savePass").onclick = () => run(async () => {
+  const password = $("newPass").value;
+  if (password.length < 8) return say("A senha precisa de pelo menos 8 caracteres.");
+  await q(sb.auth.updateUser({ password }));
+  $("newPass").value = ""; $("newpass").hidden = true; say("Senha alterada.");
 });
 $("btnName").onclick = () => {
   const i = field(cur.name, "Novo nome", v => { const t = cur; if (v) run(async () => { await q(sb.from("tracks").update({ name: v }).eq("id", t.id)); t.name = v; renderPlayer(); }); });
@@ -286,5 +336,8 @@ if (SUPABASE_URL.startsWith("COLE")) say("Falta preencher a URL e a chave do Sup
 else {
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   // setTimeout: o Supabase não permite chamadas dentro deste aviso
-  sb.auth.onAuthStateChange((_, session) => setTimeout(() => enter(session), 0));
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") $("newpass").hidden = false;
+    setTimeout(() => enter(session), 0);
+  });
 }

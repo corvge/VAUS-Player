@@ -10,6 +10,7 @@ body{margin:0 auto;max-width:460px;padding:16px;background:#000;color:#d6d6d6;fo
 img,audio{width:100%}img{border-radius:16px}
 section{border-top:1px solid #2a2a2a;padding:10px 0}
 button{background:#111;color:inherit;border:1px solid #2a2a2a;border-radius:8px;margin-right:8px;padding:6px 10px}
+.note{display:none;border:1px solid #2a2a2a;border-radius:8px;padding:8px}.note.open{display:block}input,textarea{box-sizing:border-box;width:100%;background:#111;color:inherit;border:1px solid #2a2a2a;border-radius:8px;padding:8px;font:inherit;margin-bottom:6px}
 footer{color:#8a8a8a;text-align:center;margin-top:24px}
 </style>
 </head>
@@ -20,10 +21,43 @@ footer{color:#8a8a8a;text-align:center;margin-top:24px}
 const URL_ = "https://qdunspxhtgpcqatqimqw.supabase.co", KEY = "sb_publishable_GQ_KAWbi2J1WENon09zFCw_m7_a7Qpd";
 const el = (tag, text = "", props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props);
 const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const rpc = async (name, args) => {
+  const r = await fetch(URL_ + "/rest/v1/rpc/" + name, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(d?.message || "erro " + r.status);
+  return d;
+};
+const code = new URLSearchParams(location.search).get("s");
+function notesArea(audio, path) {
+  const box = el("div"), marks = el("p"), panel = el("div", "", { className: "note" });
+  let at = 0, notes = [];
+  const list = el("div"), who = el("input", "", { placeholder: "Seu nome", maxLength: 60 }), text = el("textarea", "", { placeholder: "Sua nota", maxLength: 4000, rows: 2 }), warn = el("p");
+  const near = (n, t) => Math.abs(n.at - t) < 1;
+  const draw = () => {
+    const points = [];
+    for (const n of notes) if (!points.some(t => near(n, t))) points.push(n.at);
+    marks.replaceChildren(...points.map(t => el("button", "✎ " + clock(t), { onclick: () => open(t) })));
+    list.replaceChildren(...notes.filter(n => near(n, at)).map(n => el("p", (n.done ? "✓ " : "") + n.text + (n.author ? " — " + n.author : ""))));
+  };
+  const load = async () => { notes = (await rpc("share_notes", { p_code: code }))[path] || []; draw(); };
+  const open = t => { at = t; audio.currentTime = t; panel.classList.add("open"); title.textContent = "Nota em " + clock(t); warn.textContent = ""; draw(); };
+  const title = el("strong");
+  const save = el("button", "Salvar nota", { onclick: async () => {
+    if (!text.value.trim()) return;
+    save.disabled = true;
+    try { await rpc("share_add_note", { p_code: code, p_path: path, p_at: at, p_text: text.value, p_author: who.value }); text.value = ""; await load(); warn.textContent = "Nota salva."; }
+    catch (e) { warn.textContent = "Não deu certo: " + e.message; }
+    save.disabled = false;
+  } });
+  panel.append(title, list, who, text, save, el("button", "Fechar", { onclick: () => panel.classList.remove("open") }), warn);
+  box.append(el("button", "Anotar neste ponto", { onclick: () => { open(audio.currentTime); text.focus(); } }), marks, panel);
+  load().catch(e => marks.textContent = "Notas indisponíveis: " + e.message);
+  return box;
+}
 (async () => {
   const m = document.getElementById("m");
   try {
-    const r = await fetch(URL_ + "/functions/v1/share", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ code: new URLSearchParams(location.search).get("s") }) });
+    const r = await fetch(URL_ + "/functions/v1/share", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || d.message);
     m.replaceChildren(el("h1", d.title));
@@ -32,13 +66,8 @@ const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStar
     for (const t of d.tracks) {
       const audio = el("audio", "", { controls: true, preload: "none", src: t.url });
       audio.onplay = () => document.querySelectorAll("audio").forEach(a => a !== audio && a.pause());
-      const s = el("section");
-      s.append(el("h3", t.name), audio);
-      for (const n of t.notes.sort((a, b) => a.at - b.at)) {
-        const p = el("p");
-        p.append(el("button", clock(n.at), { onclick: () => { audio.currentTime = n.at; audio.play(); } }), (n.done ? "✓ " : "") + n.text + (n.author ? " — " + n.author : ""));
-        s.append(p);
-      }
+      const s = el("section"), path = decodeURIComponent(new URL(t.url).pathname.split("/vaus/")[1] || "");
+      s.append(el("h3", t.name), audio, notesArea(audio, path));
       m.append(s);
     }
   } catch (e) { m.textContent = "Não deu certo: " + e.message; }

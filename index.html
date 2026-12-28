@@ -68,6 +68,10 @@ h2.gap{margin-top:20px}
 
 input[type=email],input[type=password]{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%;margin-bottom:8px}
 #auth input[type=text]{margin-bottom:8px}
+#marks{position:relative;height:28px}
+#marks button{position:absolute;top:2px;transform:translateX(-50%);width:24px;min-height:24px;height:24px;padding:0;border-radius:50% 50% 50% 4px;background:var(--fg);border:0;color:#000;font-size:12px}
+#marks button[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:2px}
+.link{background:none;border:0;width:100%;text-decoration:underline;color:var(--mut)}
 /* login no celular */
 @media (max-width:899px){
 .wrap:has(>#auth:not([hidden])){display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
@@ -106,7 +110,10 @@ nav{grid-area:2/1;grid-template-columns:1fr}
   <label style="display:flex;align-items:center;gap:8px;min-height:36px"><input type="checkbox" id="remember" style="width:20px;height:20px;accent-color:var(--fg)">Lembrar meu nome e e-mail</label>
   <div class="row"><button class="solid" id="login">Entrar</button><button type="button" id="signup">Criar conta</button></div>
   <button type="button" class="wide" id="guest">Entrar sem conta</button>
+  <button type="button" class="link" id="forgot">Redefinir senha</button>
+  <div id="forgotBox" hidden><input type="email" id="resetEmail" placeholder="E-mail usado na conta" aria-label="E-mail usado na conta"><button type="button" class="wide solid" id="sendReset">Enviar link</button></div>
 </form>
+<div id="newpass" class="card" hidden><input type="password" id="newPass" placeholder="Nova senha (mínimo 8)" autocomplete="new-password" aria-label="Nova senha"><button type="button" class="wide solid" id="savePass">Salvar nova senha</button></div>
 <div id="app" hidden>
 <nav><button data-tab="player">Player</button><button data-tab="albums">Álbuns</button><button data-tab="projects">Projetos</button></nav>
 <main id="vPlayer">
@@ -115,13 +122,13 @@ nav{grid-area:2/1;grid-template-columns:1fr}
   <div id="name"></div>
   <div class="row" id="edit"><button id="btnName">Renomear</button><button id="btnCover">Trocar capa</button></div>
   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posição da música">
+  <div id="marks"></div>
   <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div id="notes" class="card" hidden></div>
   <div class="ctl"><button id="prev" aria-label="Música anterior">⏮&#xFE0E;</button><button id="back">−10s</button><button id="play" class="solid">Tocar</button><button id="fwd">+10s</button><button id="next" aria-label="Próxima música">⏭&#xFE0E;</button></div>
   </div>
   <section id="notesBox">
-    <h2>Notas</h2><div id="notes"></div>
-    <textarea id="text" rows="2" placeholder="O que precisa alterar?"></textarea>
-    <button class="solid" id="addNote" style="margin:6px 0">Anotar neste ponto</button>
+        <button class="solid" id="addNote" style="margin:6px 0">Anotar neste ponto</button>
     <div id="shareTrack"></div>
     <button class="wide" id="delTrack">Excluir música</button>
   </section>
