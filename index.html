@@ -169,7 +169,7 @@ nav button[aria-current="true"]{background:#48484a;color:#fff}
   <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
   <div id="notes" class="card" hidden></div>
   <div class="ctl"><button type="button" id="shuffle" aria-label="Tocar em ordem aleatória" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2 7h3c5 0 7 10 12 10h3M2 17h3c2 0 3.500-1.500 4.700-3.300M12.500 10.200C13.700 8.500 15 7 17 7h3M18 4.500 20.500 7 18 9.500M18 14.500 20.500 17 18 19.500"/></svg></button><button type="button" id="prev" aria-label="Música anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2.500v14H5zM19 5v14L8 12z"/></svg></button><button type="button" id="play" aria-label="Tocar"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.500 20 12 8 19.500z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 4.500h3.500v15H6.500zM14 4.500h3.500v15H14z"/></svg></button><button type="button" id="next" aria-label="Próxima música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2.500v14H17zM5 5l11 7-11 7z"/></svg></button><button type="button" id="repeat" aria-label="Repetir esta música" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M4 12v-1a4 4 0 0 1 4-4h11M16.500 4.500 19 7l-2.500 2.500M20 12v1a4 4 0 0 1-4 4H5M7.500 14.500 5 17l2.500 2.500"/></svg></button></div>
-  <div id="volBox"><button type="button" id="mute">Silenciar</button><label id="volLabel">Volume<input type="range" id="vol" min="0" max="100" value="100"></label><span id="volHint" hidden>Ajuste o volume nos botões do aparelho</span></div>
+  <div id="volBox"><button type="button" id="mute">Silenciar</button><label id="volLabel">Volume<input type="range" id="vol" min="0" max="100" value="100"></label></div>
   </div>
   <section id="notesBox">
         <button class="solid" id="addNote" style="margin:6px 0">Anotar neste ponto</button>
@@ -186,7 +186,7 @@ nav button[aria-current="true"]{background:#48484a;color:#fff}
 <footer class="msg" style="text-align:center;margin:24px 0 90px">Criado por Patrick de Oliveira.<br>Sem uso comercial, apenas para testes.</footer>
 </div>
 <div id="mini" hidden><button id="miniName"></button><button id="miniPlay" class="solid"></button></div>
-<audio id="audio" preload="metadata"></audio>
+<audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
@@ -196,20 +196,42 @@ const wide = matchMedia("(min-width:900px)"), editRow = document.getElementById(
 const place = () => wide.matches ? document.getElementById("notesBox").prepend(editRow) : document.getElementById("seek").before(editRow);
 wide.addEventListener("change", place); place();
 
-// volume (no iPhone o navegador não deixa mudar: fica só o botão de silenciar)
-const player = document.getElementById("audio"), vol = document.getElementById("vol");
+// volume: no iPhone o <audio> não deixa mudar o volume, então ele passa pela Web Audio
+const player = document.getElementById("audio"), vol = document.getElementById("vol"), mute = document.getElementById("mute");
 player.volume = 0.5;
-if (player.volume !== 0.5) { document.getElementById("volLabel").style.display = "none"; document.getElementById("volHint").hidden = false; }
-const mute = document.getElementById("mute");
-mute.onclick = () => { player.muted = !player.muted; mute.textContent = player.muted ? "Ativar som" : "Silenciar"; };
-let level = 100;
+const fixed = player.volume !== 0.5; // true no iPhone e no iPad
+let level = 100, ctx, gain;
 try { level = Number(localStorage.getItem("vaus-volume") ?? 100); } catch {}
 if (!(level >= 0 && level <= 100)) level = 100;
-vol.value = level; player.volume = level / 100;
+vol.value = level;
+
+// só liga quando o volume é usado: em 100% a música toca direto, inclusive com a tela bloqueada
+function connect() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (gain || !Ctx) return;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    ctx = new Ctx();
+    const g = ctx.createGain();
+    ctx.createMediaElementSource(player).connect(g).connect(ctx.destination);
+    gain = g;
+  } catch {}
+}
+const wake = () => { if (ctx && ctx.state !== "running") ctx.resume().catch(() => {}); };
+function apply() {
+  if (!fixed) player.volume = level / 100;
+  else if (gain) gain.gain.value = player.muted ? 0 : level / 100;
+}
+mute.onclick = () => { player.muted = !player.muted; mute.textContent = player.muted ? "Ativar som" : "Silenciar"; apply(); wake(); };
 vol.addEventListener("input", () => {
-  player.volume = vol.value / 100;
+  level = Number(vol.value);
+  if (fixed) { connect(); wake(); }
+  apply();
   try { localStorage.setItem("vaus-volume", vol.value); } catch {}
 });
+player.addEventListener("play", () => { if (fixed && level < 100) { connect(); apply(); } wake(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !player.paused) wake(); });
+apply();
 
 // lembrar nome e e-mail (a senha nunca é salva aqui)
 const byId = id => document.getElementById(id), KEY_LOGIN = "vaus-login";
