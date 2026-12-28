@@ -50,7 +50,7 @@ input[type=text],select{font:inherit;color:inherit;background:var(--card);border
 
 #volBox{display:flex;align-items:center;gap:10px;margin:-10px 0 18px;color:var(--mut);font-size:13px}
 #volDown,#volUp{flex:none;width:44px;height:44px;padding:0;font-size:22px;touch-action:manipulation}
-#volNum{flex:none;width:40px;text-align:right}
+#volNum{flex:none;width:52px;text-align:right}
 #vol{flex:1;min-width:0;accent-color:var(--fg);height:32px;margin:0}
 #deck .ctl+#volBox{margin-top:-12px}
 
@@ -201,7 +201,10 @@ wide.addEventListener("change", place); place();
 // volume: no iPhone o <audio> não deixa mudar o volume, então ele passa pela Web Audio
 const player = document.getElementById("audio"), vol = document.getElementById("vol"), mute = document.getElementById("mute");
 player.volume = 0.5;
-const fixed = player.volume !== 0.5; // true no iPhone e no iPad
+// alguns iPhones aceitam o número mas não mudam o som, então também conferimos o aparelho
+const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const fixed = ios || player.volume !== 0.5;
+player.volume = 1;
 let level = 100, ctx, gain;
 try { level = Number(localStorage.getItem("vaus-volume") ?? 100); } catch {}
 if (!(level >= 0 && level <= 100)) level = 100;
@@ -219,11 +222,11 @@ function connect() {
     gain = g;
   } catch {}
 }
-const wake = () => { if (ctx && ctx.state !== "running") ctx.resume().catch(() => {}); };
+const wake = () => { if (ctx && ctx.state !== "running") ctx.resume().then(() => apply()).catch(() => {}); };
 function apply() {
   if (!fixed) player.volume = level / 100;
   else if (gain) gain.gain.value = player.muted ? 0 : level / 100;
-  document.getElementById("volNum").textContent = level + "%";
+  document.getElementById("volNum").textContent = level + "%" + (gain && ctx.state === "running" ? " ✓" : "");
 }
 // o iPhone só libera a Web Audio dentro de um toque (click ou touchend), não durante o arrasto
 function unlock() {
