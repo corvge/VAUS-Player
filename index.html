@@ -35,6 +35,10 @@ input[type=text],select{font:inherit;color:inherit;background:var(--card);border
 .ctl button{min-height:54px;padding:0;font-size:15px}
 .ctl svg{width:22px;height:22px;fill:currentColor;vertical-align:middle}
 
+#volBox{display:flex;align-items:center;gap:10px;margin:-10px 0 18px;color:var(--mut);font-size:13px}
+#vol{flex:1;accent-color:var(--fg);height:32px;margin:0}
+#deck .ctl+#volBox{margin-top:-12px}
+
 h2{font-size:13px;color:var(--mut);letter-spacing:.15em;text-transform:uppercase;margin:0 0 8px}
 textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;resize:vertical}
 .note{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
@@ -67,12 +71,11 @@ h2.gap{margin-top:20px}
 #sheet{border-color:var(--fg);z-index:2}
 
 input[type=email],input[type=password]{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%;margin-bottom:8px}
-/* Botão para mostrar/ocultar a senha */
-.password-wrap{position:relative;width:100%}
-.password-wrap input[type=password],.password-wrap input[type=text]{padding-right:48px}
-.toggle-password{position:absolute;right:6px;top:0;width:40px;height:44px;min-height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--mut);display:grid;place-items:center;font-size:19px}
-.toggle-password:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
 #auth input[type=text]{margin-bottom:8px}
+#marks{position:relative;height:28px}
+#marks button{position:absolute;top:2px;transform:translateX(-50%);width:24px;min-height:24px;height:24px;padding:0;border-radius:50% 50% 50% 4px;background:var(--fg);border:0;color:#000;font-size:12px}
+#marks button[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:2px}
+.link{background:none;border:0;width:100%;text-decoration:underline;color:var(--mut)}
 /* login no celular */
 @media (max-width:899px){
 .wrap:has(>#auth:not([hidden])){display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
@@ -92,9 +95,10 @@ nav{grid-area:2/1;grid-template-columns:1fr}
 .wrap>#msg{grid-area:3/1}
 #notesBox{grid-area:4/1}
 #deck,#vAlbums,#vProjects{grid-area:1/2/5/3;width:100%;justify-self:center}
-#deck{max-width:max(320px,calc(100vh - 210px));max-width:max(320px,calc(100dvh - 210px))}
+#deck{max-width:max(320px,calc(100vh - 250px));max-width:max(320px,calc(100dvh - 250px))}
 #deck #name{text-align:center;margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #deck .ctl{margin-bottom:0}
+#deck .ctl+#volBox{margin:8px 0 0}
 .wrap>footer{grid-row:5}
 .wrap:has(>#app[hidden]){display:block;max-width:460px}
 }
@@ -107,14 +111,14 @@ nav{grid-area:2/1;grid-template-columns:1fr}
 <form id="auth" hidden>
   <input type="text" id="who" placeholder="Seu nome (só ao criar conta)" autocomplete="name">
   <input type="email" id="email" placeholder="E-mail" autocomplete="email" required>
-  <div class="password-wrap">
-    <input type="password" id="pass" placeholder="Senha (mínimo 8)" autocomplete="current-password" minlength="8" required>
-    <button type="button" class="toggle-password" id="togglePass" aria-label="Mostrar senha" aria-pressed="false">👁️</button>
-  </div>
+  <input type="password" id="pass" placeholder="Senha (mínimo 8)" autocomplete="current-password" minlength="8" required>
   <label style="display:flex;align-items:center;gap:8px;min-height:36px"><input type="checkbox" id="remember" style="width:20px;height:20px;accent-color:var(--fg)">Lembrar meu nome e e-mail</label>
   <div class="row"><button class="solid" id="login">Entrar</button><button type="button" id="signup">Criar conta</button></div>
   <button type="button" class="wide" id="guest">Entrar sem conta</button>
+  <button type="button" class="link" id="forgot">Redefinir senha</button>
+  <div id="forgotBox" hidden><input type="email" id="resetEmail" placeholder="E-mail usado na conta" aria-label="E-mail usado na conta"><button type="button" class="wide solid" id="sendReset">Enviar link</button></div>
 </form>
+<div id="newpass" class="card" hidden><input type="password" id="newPass" placeholder="Nova senha (mínimo 8)" autocomplete="new-password" aria-label="Nova senha"><button type="button" class="wide solid" id="savePass">Salvar nova senha</button></div>
 <div id="app" hidden>
 <nav><button data-tab="player">Player</button><button data-tab="albums">Álbuns</button><button data-tab="projects">Projetos</button></nav>
 <main id="vPlayer">
@@ -123,13 +127,14 @@ nav{grid-area:2/1;grid-template-columns:1fr}
   <div id="name"></div>
   <div class="row" id="edit"><button id="btnName">Renomear</button><button id="btnCover">Trocar capa</button></div>
   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posição da música">
+  <div id="marks"></div>
   <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div id="notes" class="card" hidden></div>
   <div class="ctl"><button id="prev" aria-label="Música anterior">⏮&#xFE0E;</button><button id="back">−10s</button><button id="play" class="solid">Tocar</button><button id="fwd">+10s</button><button id="next" aria-label="Próxima música">⏭&#xFE0E;</button></div>
+  <label id="volBox">Volume<input type="range" id="vol" min="0" max="100" value="100"></label>
   </div>
   <section id="notesBox">
-    <h2>Notas</h2><div id="notes"></div>
-    <textarea id="text" rows="2" placeholder="O que precisa alterar?"></textarea>
-    <button class="solid" id="addNote" style="margin:6px 0">Anotar neste ponto</button>
+        <button class="solid" id="addNote" style="margin:6px 0">Anotar neste ponto</button>
     <div id="shareTrack"></div>
     <button class="wide" id="delTrack">Excluir música</button>
   </section>
@@ -152,6 +157,19 @@ const wide = matchMedia("(min-width:900px)"), editRow = document.getElementById(
 const place = () => wide.matches ? document.getElementById("notesBox").prepend(editRow) : document.getElementById("seek").before(editRow);
 wide.addEventListener("change", place); place();
 
+// volume (no iPhone o navegador não deixa mudar, então o controle some)
+const player = document.getElementById("audio"), vol = document.getElementById("vol");
+player.volume = 0.5;
+if (player.volume !== 0.5) document.getElementById("volBox").hidden = true;
+let level = 100;
+try { level = Number(localStorage.getItem("vaus-volume") ?? 100); } catch {}
+if (!(level >= 0 && level <= 100)) level = 100;
+vol.value = level; player.volume = level / 100;
+vol.addEventListener("input", () => {
+  player.volume = vol.value / 100;
+  try { localStorage.setItem("vaus-volume", vol.value); } catch {}
+});
+
 // lembrar nome e e-mail (a senha nunca é salva aqui)
 const byId = id => document.getElementById(id), KEY_LOGIN = "vaus-login";
 try {
@@ -167,16 +185,6 @@ const keep = () => {
 byId("auth").addEventListener("submit", keep);
 byId("signup").addEventListener("click", keep);
 byId("remember").addEventListener("change", e => { if (!e.target.checked) keep(); });
-
-// mostrar/ocultar senha no login e no cadastro
-byId("togglePass").addEventListener("click", () => {
-  const field = byId("pass");
-  const showing = field.type === "password";
-  field.type = showing ? "text" : "password";
-  byId("togglePass").textContent = showing ? "🙈" : "👁️";
-  byId("togglePass").setAttribute("aria-label", showing ? "Ocultar senha" : "Mostrar senha");
-  byId("togglePass").setAttribute("aria-pressed", String(showing));
-});
 </script>
 </body>
 </html>
