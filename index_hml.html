@@ -35,6 +35,10 @@ input[type=text],select{font:inherit;color:inherit;background:var(--card);border
 .ctl button{min-height:54px;padding:0;font-size:15px}
 .ctl svg{width:22px;height:22px;fill:currentColor;vertical-align:middle}
 
+#volBox{display:flex;align-items:center;gap:10px;margin:-10px 0 18px;color:var(--mut);font-size:13px}
+#vol{flex:1;accent-color:var(--fg);height:32px;margin:0}
+#deck .ctl+#volBox{margin-top:-12px}
+
 h2{font-size:13px;color:var(--mut);letter-spacing:.15em;text-transform:uppercase;margin:0 0 8px}
 textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;resize:vertical}
 .note{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
@@ -91,9 +95,10 @@ nav{grid-area:2/1;grid-template-columns:1fr}
 .wrap>#msg{grid-area:3/1}
 #notesBox{grid-area:4/1}
 #deck,#vAlbums,#vProjects{grid-area:1/2/5/3;width:100%;justify-self:center}
-#deck{max-width:max(320px,calc(100vh - 210px));max-width:max(320px,calc(100dvh - 210px))}
+#deck{max-width:max(320px,calc(100vh - 250px));max-width:max(320px,calc(100dvh - 250px))}
 #deck #name{text-align:center;margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #deck .ctl{margin-bottom:0}
+#deck .ctl+#volBox{margin:8px 0 0}
 .wrap>footer{grid-row:5}
 .wrap:has(>#app[hidden]){display:block;max-width:460px}
 }
@@ -126,6 +131,7 @@ nav{grid-area:2/1;grid-template-columns:1fr}
   <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
   <div id="notes" class="card" hidden></div>
   <div class="ctl"><button id="prev" aria-label="Música anterior">⏮&#xFE0E;</button><button id="back">−10s</button><button id="play" class="solid">Tocar</button><button id="fwd">+10s</button><button id="next" aria-label="Próxima música">⏭&#xFE0E;</button></div>
+  <label id="volBox">Volume<input type="range" id="vol" min="0" max="100" value="100"></label>
   </div>
   <section id="notesBox">
         <button class="solid" id="addNote" style="margin:6px 0">Anotar neste ponto</button>
@@ -150,6 +156,19 @@ nav{grid-area:2/1;grid-template-columns:1fr}
 const wide = matchMedia("(min-width:900px)"), editRow = document.getElementById("edit");
 const place = () => wide.matches ? document.getElementById("notesBox").prepend(editRow) : document.getElementById("seek").before(editRow);
 wide.addEventListener("change", place); place();
+
+// volume (no iPhone o navegador não deixa mudar, então o controle some)
+const player = document.getElementById("audio"), vol = document.getElementById("vol");
+player.volume = 0.5;
+if (player.volume !== 0.5) document.getElementById("volBox").hidden = true;
+let level = 100;
+try { level = Number(localStorage.getItem("vaus-volume") ?? 100); } catch {}
+if (!(level >= 0 && level <= 100)) level = 100;
+vol.value = level; player.volume = level / 100;
+vol.addEventListener("input", () => {
+  player.volume = vol.value / 100;
+  try { localStorage.setItem("vaus-volume", vol.value); } catch {}
+});
 
 // lembrar nome e e-mail (a senha nunca é salva aqui)
 const byId = id => document.getElementById(id), KEY_LOGIN = "vaus-login";
