@@ -91,6 +91,64 @@ grant update(name, daw, note) on public.projects to authenticated;
 revoke execute on function public.create_album(text,text), public.join_album(text,text), public.is_member(uuid) from public, anon;
 grant execute on function public.create_album(text,text), public.join_album(text,text), public.is_member(uuid) to authenticated;
 
+-- ---------- capa animada e links públicos ----------
+alter table public.tracks add column anim_path text;
+grant update(anim_path) on public.tracks to authenticated;
+
+create table public.shares(
+  code text primary key default replace(gen_random_uuid()::text,'-',''),
+  kind text not null check (kind in ('album','track','project')),
+  target uuid not null unique,
+  album_id uuid not null references public.albums on delete cascade);
+alter table public.shares enable row level security;
+
+create policy s_ver on public.shares for select to authenticated using (public.is_member(album_id));
+create policy s_apagar on public.shares for delete to authenticated using (public.is_member(album_id));
+create policy s_criar on public.shares for insert to authenticated with check (
+  public.is_member(album_id) and (
+    (kind = 'album' and target = album_id)
+    or (kind = 'track' and exists(select 1 from public.tracks t where t.id = shares.target and t.album_id = shares.album_id))
+    or (kind = 'project' and exists(select 1 from public.projects p where p.id = shares.target and p.album_id = shares.album_id))));
+
+revoke all on public.shares from anon, authenticated;
+grant select, delete on public.shares to authenticated;
+grant insert(kind, target, album_id) on public.shares to authenticated;
+
+-- notas de quem abre o link público (sem conta)
+CREATE OR REPLACE FUNCTION public.share_add_note(p_code text, p_path text, p_at real, p_text text, p_author text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_track uuid;
+begin
+  select t.id into v_track from public.shares s
+  join public.tracks t on t.album_id = s.album_id and (s.kind <> 'track' or t.id::text = s.target::text)
+  where s.code::text = p_code and t.path = p_path;
+  if v_track is null then raise exception 'Link inválido ou desativado'; end if;
+  if coalesce(trim(p_text), '') = '' then raise exception 'Escreva a nota'; end if;
+  if (select count(*) from public.notes where track_id = v_track) >= 500 then raise exception 'Limite de notas atingido'; end if;
+  insert into public.notes(track_id, at, text, author)
+  values (v_track, greatest(coalesce(p_at, 0), 0), left(trim(p_text), 4000),
+          left(coalesce(nullif(trim(p_author), ''), 'Visitante'), 60));
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.share_notes(p_code text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce(jsonb_object_agg(t.path, coalesce((
+    select jsonb_agg(jsonb_build_object('at', n.at, 'text', n.text, 'author', n.author, 'done', n.done) order by n.at, n.created)
+    from public.notes n where n.track_id = t.id), '[]'::jsonb)), '{}'::jsonb)
+  from public.shares s
+  join public.tracks t on t.album_id = s.album_id and (s.kind <> 'track' or t.id::text = s.target::text)
+  where s.code::text = p_code
+$function$;
+grant execute on function public.share_notes(text), public.share_add_note(text,text,real,text,text) to anon, authenticated;
+
 insert into storage.buckets(id, name, public, file_size_limit) values('vaus','vaus',false,52428800);
 create policy vaus_ver on storage.objects for select to authenticated
   using (bucket_id = 'vaus' and public.is_member(((storage.foldername(name))[1])::uuid));
