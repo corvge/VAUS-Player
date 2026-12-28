@@ -76,6 +76,11 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);border-r
 .bigcover img{width:100%;height:100%;object-fit:cover;display:block}
 .line{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .line button{flex:none}
+.line .tplay{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%}
+.tplay svg{width:18px;height:18px;fill:currentColor}
+.tplay .i-pause,.tplay.playing .i-play{display:none}
+.tplay.playing .i-pause{display:block}
+.line .tname{flex:1;min-width:0;min-height:44px;text-align:left;overflow-wrap:anywhere;font-size:16px}
 .chip{min-height:36px;margin:0 6px 6px 0;border-radius:20px;font-size:14px}
 .card{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
 h2.gap{margin-top:20px}
@@ -142,6 +147,20 @@ nav button[aria-current="true"]{background:#48484a;color:#fff}
 .card{background:#111;border:0}
 #mini,#sheet{background:#2c2c2e;border:0;border-radius:18px}
 #miniName{background:none;font-weight:600}
+
+/* tela cheia: só no computador (mouse ou trackpad) */
+#full{display:none}
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+#full{display:grid;place-items:center;position:absolute;z-index:1;top:10px;right:10px;width:36px;height:36px;min-height:0;padding:0;border-radius:10px;background:rgba(0,0,0,.6);color:#fff}
+}
+#full svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.full{overflow:hidden}
+body.full #deck{--s:max(200px,min(90vw,calc(100vh - 290px)));position:fixed;inset:0;z-index:10;max-width:none;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:16px}
+body.full #deck>*{width:max(var(--s),min(360px,90vw));flex:none}
+body.full #deck>.coverBox{width:var(--s)}
+body.full #deck>#name{margin:14px 0 6px}
+body.full #deck>:is(#edit,#marks,#notes),body.full #albumTag{display:none!important}
+body.full #cover{pointer-events:none}
 </style>
 </head>
 <body>
@@ -163,7 +182,7 @@ nav button[aria-current="true"]{background:#48484a;color:#fff}
 <nav><button data-tab="player">Player</button><button data-tab="albums">Álbuns</button><button data-tab="projects">Projetos</button></nav>
 <main id="vPlayer">
   <div id="deck">
-  <div class="coverBox"><button type="button" id="cover" aria-label="Opções da capa" aria-expanded="false"></button><span id="albumTag" hidden></span></div>
+  <div class="coverBox"><button type="button" id="full" aria-label="Tela cheia" title="Tela cheia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button type="button" id="cover" aria-label="Opções da capa" aria-expanded="false"></button><span id="albumTag" hidden></span></div>
   <div id="name"></div>
   <div class="row" id="edit" hidden><button id="btnName">Renomear</button><button id="btnCover">Trocar capa</button><button id="btnAnim">GIF ou vídeo</button><button id="btnNoAnim" hidden>Tirar animação</button><button id="btnNoCover" hidden>Remover capa</button><button id="delTrack">Excluir música</button></div>
   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posição da música">
@@ -198,6 +217,20 @@ nav button[aria-current="true"]{background:#48484a;color:#fff}
 const wide = matchMedia("(min-width:900px)"), editRow = document.getElementById("edit");
 const place = () => wide.matches ? document.getElementById("notesBox").prepend(editRow) : document.getElementById("seek").before(editRow);
 wide.addEventListener("change", place); place();
+
+// tela cheia: fica só a capa e os controles
+const fullBtn = document.getElementById("full");
+function setFull(on) {
+  document.body.classList.toggle("full", on);
+  fullBtn.ariaLabel = fullBtn.title = on ? "Sair da tela cheia" : "Tela cheia";
+  // se o navegador recusar, o modo continua valendo dentro da janela
+  if (on) document.documentElement.requestFullscreen?.().catch(() => {});
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+fullBtn.onclick = () => setFull(!document.body.classList.contains("full"));
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setFull(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") setFull(false); });
+wide.addEventListener("change", () => { if (!wide.matches) setFull(false); });
 
 // volume: no iPhone o <audio> não deixa mudar o volume, então ele passa pela Web Audio
 const player = document.getElementById("audio"), vol = document.getElementById("vol"), mute = document.getElementById("mute");

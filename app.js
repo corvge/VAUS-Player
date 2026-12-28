@@ -220,6 +220,25 @@ function albumPicker() {
     new Option("Escolha um álbum…", ""), ...albums.map(a => new Option(a.name, a.id, false, a.id === album?.id)));
   return s;
 }
+// linha da faixa: o botão toca/pausa sem sair do álbum; o nome abre o player
+function trackRow(t) {
+  const play = btn("", () => {
+    if (cur?.id !== t.id) { queue = tracks.slice(); select(t); }
+    else if (audio.paused) start();
+    else audio.pause();
+  }, "tplay");
+  play.dataset.id = t.id; play.dataset.name = t.name;
+  play.append(...[...$("play").querySelectorAll("svg")].map(s => s.cloneNode(true)));
+  return node("div", { className: "line" }, play,
+    btn(t.name, () => { queue = tracks.slice(); tab = "player"; select(t); show(); scrollTo(0, 0); }, "tname"));
+}
+function paintRows() {
+  document.querySelectorAll(".tplay").forEach(b => {
+    const on = cur?.id === b.dataset.id && !audio.paused;
+    b.classList.toggle("playing", on);
+    b.ariaLabel = (on ? "Pausar " : "Tocar ") + b.dataset.name;
+  });
+}
 function renderAlbums() {
   const box = $("vAlbums");
   if (!album) {
@@ -233,11 +252,14 @@ function renderAlbums() {
     return;
   }
   const a = album, mine = a.owner === user.id;
-  if (offline) return box.replaceChildren(
-    btn("‹ Álbuns", () => { album = null; show(); }, "wide"),
-    node("h2", { textContent: a.name }),
-    ...tracks.map(t => btn(t.name, () => { queue = tracks.slice(); select(t); tab = "player"; show(); }, "wide")),
-    downloadBox(a));
+  if (offline) {
+    box.replaceChildren(
+      btn("‹ Álbuns", () => { album = null; show(); }, "wide"),
+      node("h2", { textContent: a.name }),
+      ...tracks.map(trackRow),
+      downloadBox(a));
+    return paintRows();
+  }
   const link = location.origin + location.pathname + "?c=" + a.code;
   const invite = node("input", { type: "text", readOnly: true, value: link, ariaLabel: "Link de convite" });
   const copy = btn("Copiar convite", async () => { try { await navigator.clipboard.writeText(link); copy.textContent = "Copiado"; } catch { invite.select(); } }, "solid wide");
@@ -246,10 +268,7 @@ function renderAlbums() {
     node("button", { className: "bigcover", onclick: () => pickCover("albums", a) }, urls[a.cover_path] ? node("img", { src: urls[a.cover_path], alt: "" }) : "+ Pôr capa"),
     field(a.name, "Nome do álbum", v => v && run(async () => { await q(sb.from("albums").update({ name: v }).eq("id", a.id)); a.name = v; })),
     node("h2", { className: "gap", textContent: "Faixas" }),
-    ...tracks.map(t => node("div", { className: "line" },
-      btn("▶\uFE0E", () => { queue = tracks.slice(); select(t); }),
-      field(t.name, "Nome da faixa", v => v && run(async () => { await q(sb.from("tracks").update({ name: v }).eq("id", t.id)); t.name = v; renderPlayer(); })),
-      btn("›", () => { queue = tracks.slice(); select(t); tab = "player"; show(); }))),
+    ...tracks.map(trackRow),
     btn("+ Enviar faixas (até 50 MB cada)", () => $("fAudio").click(), "solid wide"),
     downloadBox(a),
     shareBox("album", a.id, a.id, "Compartilhar álbum (só ouvir)"),
@@ -264,6 +283,7 @@ function renderAlbums() {
       if (cur?.album_id === a.id) stop();
       album = null; await refresh();
     }) : "");
+  paintRows();
 }
 function renderProjects() {
   const box = $("vProjects");
@@ -322,6 +342,7 @@ function paintPlay() {
   $("miniPlay").textContent = audio.paused ? "Tocar" : "Pausar";
   $("play").classList.toggle("playing", !audio.paused);
   $("play").ariaLabel = audio.paused ? "Tocar" : "Pausar";
+  paintRows();
 }
 let shuffle = false, heard = new Set(), past = []; // aleatório: já tocadas e caminho de volta
 try { shuffle = localStorage.getItem("vaus-aleatorio") === "1"; audio.loop = localStorage.getItem("vaus-repetir") === "1"; } catch {}
@@ -476,7 +497,7 @@ async function enter(session) {
   const changed = next?.id !== user?.id;
   user = next;
   $("auth").hidden = !!user; $("app").hidden = $("out").hidden = !user;
-  if (!user) { stop(); album = null; albums = []; tracks = []; projects = []; $("mini").hidden = true; return; }
+  if (!user) { document.body.classList.remove("full"); stop(); album = null; albums = []; tracks = []; projects = []; $("mini").hidden = true; return; }
   if (!changed) return;
   await run(async () => {
     let code = invite; try { code = code || localStorage.getItem("vaus-convite"); } catch {}
