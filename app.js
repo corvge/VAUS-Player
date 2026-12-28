@@ -68,7 +68,7 @@ async function loadAlbum() {
   const t = await q(sb.from("tracks").select("*, notes(*)").eq("album_id", id).order("created"));
   const p = await q(sb.from("projects").select("*, versions(*)").eq("album_id", id).order("created"));
   const m = await q(sb.from("members").select("*").eq("album_id", id));
-  await sign(t.flatMap(x => [x.path, x.cover_path]));
+  await sign(t.flatMap(x => [x.path, x.cover_path, x.anim_path]));
   if (album?.id !== id) return;
   tracks = t; projects = p; album.members = m;
   if (cur) cur = tracks.find(x => x.id === cur.id) || cur;
@@ -85,8 +85,11 @@ function show() {
   if (tab === "projects") renderProjects();
 }
 function renderPlayer() {
-  const path = cur?.cover_path || (cur && albums.find(a => a.id === cur.album_id)?.cover_path);
-  $("cover").replaceChildren(urls[path] ? node("img", { src: urls[path], alt: "" }) : cur ? "+ Pôr capa" : "Escolha uma música em Álbuns");
+  renderCover();
+  const albumName = cur && albums.find(a => a.id === cur.album_id)?.name;
+  $("albumTag").textContent = albumName ? "Álbum: " + albumName : "";
+  $("albumTag").hidden = !albumName;
+  $("btnNoAnim").hidden = !cur?.anim_path;
   $("name").textContent = cur ? cur.name : "Nenhuma música";
   $("edit").hidden = $("notesBox").hidden = !cur;
   $("play").textContent = $("miniPlay").textContent = audio.paused ? "Tocar" : "Pausar";
@@ -95,6 +98,24 @@ function renderPlayer() {
   const sh = $("shareTrack");
   if (sh.dataset.id !== (cur?.id || "")) { sh.dataset.id = cur?.id || ""; sh.replaceChildren(...(cur ? [shareBox("track", cur.id, cur.album_id, "Compartilhar faixa")] : [])); }
   renderNotes();
+}
+// ---------- capa (fixa parada, animada tocando) ----------
+let coverKey = "";
+function renderCover() {
+  const still = cur?.cover_path || (cur && albums.find(a => a.id === cur.album_id)?.cover_path);
+  const anim = cur?.anim_path && urls[cur.anim_path] ? cur.anim_path : "";
+  const isVideo = /\.(mp4|webm|mov)$/i.test(anim);
+  const path = anim && (isVideo || !audio.paused) ? anim : still;
+  // só recria quando o arquivo muda, para o vídeo não voltar ao começo
+  const key = urls[path] ? path : cur ? "vazia" : "sem-musica";
+  if (key !== coverKey) {
+    coverKey = key;
+    $("cover").replaceChildren(!urls[path] ? (cur ? "+ Pôr capa" : "Escolha uma música em Álbuns")
+      : path === anim && isVideo ? node("video", { src: urls[path] + "#t=0.001", muted: true, loop: true, playsInline: true, preload: "auto", poster: urls[still] || "" })
+      : node("img", { src: urls[path], alt: "" }));
+  }
+  const video = $("cover").querySelector("video");
+  if (video) audio.paused ? video.pause() : video.play().catch(() => {});
 }
 // ---------- marcadores de notas ----------
 let mark = null, draft = ""; // mark = { track, at }
@@ -172,7 +193,7 @@ function renderAlbums() {
     node("p", { className: "msg", textContent: "Quem abrir este link e criar conta entra no álbum e pode editar. Envie só para quem você confia." }),
     invite, node("div", { style: "height:8px" }), copy,
     mine ? twice("Excluir álbum e todos os arquivos", async () => {
-      const paths = [a.cover_path, ...tracks.flatMap(t => [t.path, t.cover_path]), ...projects.flatMap(p => p.versions.map(v => v.path))].filter(Boolean);
+      const paths = [a.cover_path, ...tracks.flatMap(t => [t.path, t.cover_path, t.anim_path]), ...projects.flatMap(p => p.versions.map(v => v.path))].filter(Boolean);
       if (paths.length) await q(files().remove(paths));
       await q(sb.from("albums").delete().eq("id", a.id));
       if (cur?.album_id === a.id) stop();
@@ -220,7 +241,7 @@ const jump = s => { if (cur) audio.currentTime = Math.max(0, Math.min(audio.dura
 $("play").onclick = $("miniPlay").onclick = () => !cur ? (tab = "albums", show()) : audio.paused ? start() : audio.pause();
 $("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
 $("back").onclick = () => jump(-10); $("fwd").onclick = () => jump(10);
-audio.onplay = audio.onpause = () => { $("play").textContent = $("miniPlay").textContent = audio.paused ? "Tocar" : "Pausar"; };
+audio.onplay = audio.onpause = () => { renderCover(); $("play").textContent = $("miniPlay").textContent = audio.paused ? "Tocar" : "Pausar"; };
 audio.onended = () => { if (queue.findIndex(t => t.id === cur?.id) < queue.length - 1) step(1); };
 audio.onloadedmetadata = () => { $("dur").textContent = clock(audio.duration); renderNotes(); };
 audio.ontimeupdate = () => { $("cur").textContent = clock(audio.currentTime); if (audio.duration) $("seek").value = audio.currentTime / audio.duration * 1000; };
@@ -257,7 +278,7 @@ $("delTrack").onclick = e => {
   const b = e.currentTarget;
   if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Toque de novo para excluir"; return setTimeout(() => { delete b.dataset.armed; b.textContent = "Excluir música"; }, 4000); }
   delete b.dataset.armed; b.textContent = "Excluir música";
-  run(async () => { const t = cur; await q(files().remove([t.path, t.cover_path].filter(Boolean))); await q(sb.from("tracks").delete().eq("id", t.id)); stop(); await refresh(); });
+  run(async () => { const t = cur; await q(files().remove([t.path, t.cover_path, t.anim_path].filter(Boolean))); await q(sb.from("tracks").delete().eq("id", t.id)); stop(); await refresh(); });
 };
 
 // ---------- envios ----------
@@ -290,6 +311,27 @@ $("fCover").onchange = e => { const f = e.target.files[0], { table, item } = cov
   if (old) await files().remove([old]);
   await sign([path]); await refresh(); say("");
 }); };
+// ---------- GIF ou vídeo na capa ----------
+let animFor = null;
+$("btnAnim").onclick = () => { if (cur) { animFor = cur; $("fAnim").click(); } };
+$("fAnim").onchange = e => { const f = e.target.files[0], t = animFor; e.target.value = ""; if (!f || !t) return; run(async () => {
+  if (!/\.(gif|mp4|webm|mov)$/i.test(f.name)) throw new Error("Envie um GIF ou um vídeo MP4, WebM ou MOV");
+  if (f.size > 10 * 1024 * 1024) throw new Error("Use um GIF ou vídeo de até 10 MB");
+  say("Enviando animação…");
+  const old = t.anim_path, change = { anim_path: await upload(f, t.album_id) };
+  // GIF sem capa fixa: usa o primeiro quadro quando a música estiver parada
+  if (!t.cover_path && /\.gif$/i.test(f.name)) change.cover_path = await upload(await square(f), t.album_id);
+  await q(sb.from("tracks").update(change).eq("id", t.id));
+  Object.assign(t, change);
+  if (old) await files().remove([old]);
+  await sign([change.anim_path, change.cover_path]); await refresh(); say("");
+}); };
+$("btnNoAnim").onclick = () => run(async () => {
+  const t = cur, old = t?.anim_path;
+  if (!old) return;
+  await q(sb.from("tracks").update({ anim_path: null }).eq("id", t.id));
+  t.anim_path = null; await files().remove([old]); renderPlayer();
+});
 let projectFor = null;
 function pickProject(p) { projectFor = p; $("fProj").click(); }
 $("fProj").onchange = e => { const f = e.target.files[0], a = album, old = projectFor; e.target.value = ""; if (!f) return; run(async () => {
