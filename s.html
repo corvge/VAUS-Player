@@ -106,7 +106,7 @@ function downloadButton(d) {
 }
 function visual(t, audio) {
   const items = [];
-  if (t.cover) items.push(el("img", "", { src: t.cover, alt: "Capa de " + t.name, loading: "lazy" }));
+  if (t.cover && !t.anim) items.push(el("img", "", { src: t.cover, alt: "Capa de " + t.name, loading: "lazy" }));
   if (t.anim && /\.(mp4|webm|mov)$/i.test(t.animPath)) {
     const video = el("video", "", { src: t.anim + "#t=0.001", muted: true, loop: true, playsInline: true, controls: true, preload: "metadata" });
     audio.addEventListener("play", () => video.play().catch(() => {}));
