@@ -7,9 +7,9 @@
 <style>
 :root{color-scheme:dark}
 body{margin:0 auto;max-width:460px;padding:16px;background:#000;color:#d6d6d6;font:16px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
-img,audio{width:100%}img{border-radius:16px}
+img,video,audio{width:100%}img,video{border-radius:16px;display:block;margin-bottom:8px}
 section{border-top:1px solid #2a2a2a;padding:10px 0}
-button{background:#111;color:inherit;border:1px solid #2a2a2a;border-radius:8px;margin-right:8px;padding:6px 10px}
+a{color:inherit}button{background:#111;color:inherit;border:1px solid #2a2a2a;border-radius:8px;margin-right:8px;padding:6px 10px}
 .note{display:none;border:1px solid #2a2a2a;border-radius:8px;padding:8px}.note.open{display:block}input,textarea{box-sizing:border-box;width:100%;background:#111;color:inherit;border:1px solid #2a2a2a;border-radius:8px;padding:8px;font:inherit;margin-bottom:6px}
 footer{color:#8a8a8a;text-align:center;margin-top:24px}
 </style>
@@ -17,7 +17,9 @@ footer{color:#8a8a8a;text-align:center;margin-top:24px}
 <body>
 <main id="m">Carregando…</main>
 <footer>Criado por Patrick de Oliveira.<br>Sem uso comercial, apenas para testes.</footer>
+<script src="offline.js"></script>
 <script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 const URL_ = "https://qdunspxhtgpcqatqimqw.supabase.co", KEY = "sb_publishable_GQ_KAWbi2J1WENon09zFCw_m7_a7Qpd";
 const el = (tag, text = "", props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props);
 const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
@@ -28,7 +30,7 @@ const rpc = async (name, args) => {
   return d;
 };
 const code = new URLSearchParams(location.search).get("s");
-function notesArea(audio, path) {
+function notesArea(audio, path, readOnly) {
   const box = el("div"), marks = el("p"), panel = el("div", "", { className: "note" });
   let at = 0, notes = [];
   const list = el("div"), who = el("input", "", { placeholder: "Seu nome", maxLength: 60 }), text = el("textarea", "", { placeholder: "Sua nota", maxLength: 4000, rows: 2 }), warn = el("p");
@@ -50,24 +52,138 @@ function notesArea(audio, path) {
     save.disabled = false;
   } });
   panel.append(title, list, who, text, save, el("button", "Fechar", { onclick: () => panel.classList.remove("open") }), warn);
-  box.append(el("button", "Anotar neste ponto", { onclick: () => { open(audio.currentTime); text.focus(); } }), marks, panel);
+  if (readOnly) { [who, text, save].forEach(x => x.remove()); box.append(marks, panel); }
+  else box.append(el("button", "Anotar neste ponto", { onclick: () => { open(audio.currentTime); text.focus(); } }), marks, panel);
   load().catch(e => marks.textContent = "Notas indisponíveis: " + e.message);
   return box;
+}
+// ---------- baixar álbum (.zip sem compressão, sem bibliotecas) ----------
+const TABLE = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc32 = bytes => { let c = -1; for (const b of bytes) c = TABLE[(c ^ b) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+const record = fields => { const out = []; for (const [value, size] of fields) for (let i = 0; i < size; i++) out.push((value >>> (8 * i)) & 255); return new Uint8Array(out); };
+async function makeZip(files, progress) {
+  const parts = [], index = []; let offset = 0, i = 0;
+  for (const f of files) {
+    progress(++i, files.length);
+    const r = await fetch(f.url);
+    if (!r.ok) throw new Error("falha ao baixar " + f.name + " (recarregue a página)");
+    const blob = await r.blob(), name = new TextEncoder().encode(f.name);
+    const info = [[20, 2], [0x800, 2], [0, 2], [0, 2], [33, 2], [crc32(new Uint8Array(await blob.arrayBuffer())), 4], [blob.size, 4], [blob.size, 4], [name.length, 2], [0, 2]];
+    parts.push(record([[0x04034b50, 4], ...info]), name, blob);
+    index.push(record([[0x02014b50, 4], [20, 2], ...info, [0, 2], [0, 2], [0, 2], [0, 4], [offset, 4]]), name);
+    offset += 30 + name.length + blob.size;
+  }
+  const size = index.reduce((n, x) => n + x.length, 0);
+  return new Blob([...parts, ...index, record([[0x06054b50, 4], [0, 4], [files.length, 2], [files.length, 2], [size, 4], [offset, 4], [0, 2]])], { type: "application/zip" });
+}
+const safe = s => s.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").trim().slice(0, 80) || "sem nome";
+const ext = path => (path.match(/\.[a-z0-9]{1,5}$/i) || [""])[0];
+function albumFiles(d) {
+  const files = [];
+  const add = (url, path, name) => url && files.push({ url, name: name + ext(path) });
+  add(d.cover, d.coverPath || "", "capa do album");
+  d.tracks.forEach((t, i) => {
+    const name = safe(t.name), dir = String(i + 1).padStart(2, "0") + " " + name + "/";
+    add(t.url, t.path, dir + name);
+    add(t.cover, t.coverPath, dir + "capa");
+    add(t.anim, t.animPath, dir + "animacao");
+  });
+  return files;
+}
+function downloadButton(d) {
+  const button = el("button", "⤓ Baixar álbum"), status = el("p"), box = el("div");
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const zip = await makeZip(albumFiles(d), (i, n) => status.textContent = `Baixando ${i} de ${n}…`);
+      const a = el("a", "Salvar arquivo .zip", { href: URL.createObjectURL(zip), download: safe(d.title) + ".zip" });
+      status.replaceChildren(a); a.click();
+    } catch (e) { status.textContent = "Não deu certo: " + e.message; }
+    button.disabled = false;
+  };
+  box.append(button, status);
+  return box;
+}
+function visual(t, audio) {
+  const items = [];
+  if (t.cover) items.push(el("img", "", { src: t.cover, alt: "Capa de " + t.name, loading: "lazy" }));
+  if (t.anim && /\.(mp4|webm|mov)$/i.test(t.animPath)) {
+    const video = el("video", "", { src: t.anim + "#t=0.001", muted: true, loop: true, playsInline: true, controls: true, preload: "metadata" });
+    audio.addEventListener("play", () => video.play().catch(() => {}));
+    audio.addEventListener("pause", () => video.pause());
+    items.push(video);
+  } else if (t.anim) items.push(el("img", "", { src: t.anim, alt: "Animação de " + t.name, loading: "lazy" }));
+  return items;
+}
+// ---------- ouvir offline (só neste aparelho, sem conta) ----------
+function fromDevice(e) {
+  const L = Offline.local;
+  return { kind: "album", saved: true, title: e.album.name, coverPath: e.album.cover_path, cover: L[e.album.cover_path],
+    tracks: e.tracks.map(t => ({ name: t.name, path: t.path, url: L[t.path], coverPath: t.cover_path, cover: L[t.cover_path], animPath: t.anim_path, anim: L[t.anim_path] })) };
+}
+function offlineButton(d) {
+  if (!Offline.available()) return "";
+  const box = el("div"), status = el("p");
+  const button = el("button", Offline.get("link", code) ? "Atualizar cópia offline" : "Ouvir offline", { onclick: async () => {
+    button.disabled = true;
+    try {
+      navigator.storage?.persist?.().catch(() => {});
+      const extra = async (path, url) => { if (url) await Offline.saveFile(path, url).catch(() => {}); };
+      await extra(d.coverPath, d.cover);
+      for (const [i, t] of d.tracks.entries()) {
+        status.textContent = `Salvando ${i + 1} de ${d.tracks.length}…`;
+        await Offline.saveFile(t.path, t.url);
+        await extra(t.coverPath, t.cover); await extra(t.animPath, t.anim);
+      }
+      await Offline.save("link", { id: code, name: d.title, cover_path: d.coverPath }, d.tracks.map(t => ({ name: t.name, path: t.path, cover_path: t.coverPath, anim_path: t.animPath })));
+      status.textContent = "Salvo. Abra no app em “Álbuns salvos por link”.";
+    } catch (e) { status.textContent = "Não deu certo: " + e.message; }
+    button.disabled = false;
+  } });
+  box.append(button);
+  if (Offline.get("link", code)) box.append(el("button", "Remover do aparelho", { onclick: async () => { await Offline.remove("link", code); location.reload(); } }));
+  box.append(status);
+  return box;
+}
+function library(m) {
+  const input = el("input", "", { placeholder: "Cole aqui o link de só ouvir", type: "url" });
+  const open = el("button", "Abrir link", { onclick: () => {
+    try { const s = new URL(input.value.trim()).searchParams.get("s"); if (s) location.search = "?s=" + encodeURIComponent(s); } catch {}
+  } });
+  m.replaceChildren(el("h1", "Álbuns salvos por link"),
+    ...Offline.albums("link").map(a => { const p = el("p"); p.append(el("a", a.name, { href: "s.html?s=" + a.id })); return p; }),
+    input, open, el("p")); 
+  m.lastChild.append(el("a", "‹ Voltar ao app", { href: "./" }));
 }
 (async () => {
   const m = document.getElementById("m");
   try {
-    const r = await fetch(URL_ + "/functions/v1/share", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || d.message);
+    await Offline.ready;
+    if (!code) return library(m);
+    let d;
+    try {
+      const r = await fetch(URL_ + "/functions/v1/share", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+      d = await r.json();
+      if (!r.ok) throw new Error(d.error || d.message);
+      const local = (path, url) => Offline.local[path] || url;
+      d.cover = local(d.coverPath, d.cover);
+      for (const t of d.tracks) { t.url = local(t.path, t.url); t.cover = local(t.coverPath, t.cover); t.anim = local(t.animPath, t.anim); }
+    } catch (e) {
+      const entry = Offline.get("link", code);
+      if (!entry) throw e;
+      d = fromDevice(entry);
+    }
     m.replaceChildren(el("h1", d.title));
     if (d.cover) m.append(el("img", "", { src: d.cover, alt: "" }));
+    const isAlbum = d.kind === "album";
+    if (isAlbum && d.tracks.length) m.append(offlineButton(d), downloadButton(d));
+    m.append(el("a", "Álbuns salvos por link", { href: "s.html" }));
     if (d.project) m.append(el("p", "Programa: " + d.project.daw), el("p", d.project.note));
     for (const t of d.tracks) {
       const audio = el("audio", "", { controls: true, preload: "none", src: t.url });
       audio.onplay = () => document.querySelectorAll("audio").forEach(a => a !== audio && a.pause());
-      const s = el("section"), path = decodeURIComponent(new URL(t.url).pathname.split("/vaus/")[1] || "");
-      s.append(el("h3", t.name), audio, notesArea(audio, path));
+      const s = el("section"), path = t.path;
+      s.append(el("h3", t.name), ...visual(t, audio), audio, d.saved ? "" : notesArea(audio, path, isAlbum));
       m.append(s);
     }
   } catch (e) { m.textContent = "Não deu certo: " + e.message; }

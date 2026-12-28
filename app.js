@@ -248,7 +248,8 @@ function renderAlbums() {
         await loadAlbums(); album = albums.find(a => a.id === id); await loadAlbum(); show();
       }), "solid wide"),
       node("div", { className: "grid" }, ...albums.map(a => node("button", { className: "alb", onclick: () => run(async () => { album = a; await loadAlbum(); show(); }) },
-        picture(a.cover_path, "thumb"), a.name, Offline.get(user.id, a.id) ? node("small", { textContent: "Baixado" }) : ""))));
+        picture(a.cover_path, "thumb"), a.name, Offline.get(user.id, a.id) ? node("small", { textContent: "Baixado" }) : ""))),
+      node("a", { href: "s.html", textContent: "Álbuns salvos por link" }));
     return;
   }
   const a = album, mine = a.owner === user.id;

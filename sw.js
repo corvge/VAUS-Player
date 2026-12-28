@@ -1,6 +1,6 @@
 // Rede primeiro: atualizações aparecem na hora; o cache só serve sem internet.
-const CACHE = "vaus-v2";
-const SHELL = ["./", "index.html", "offline.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CACHE = "vaus-v3";
+const SHELL = ["./", "index.html", "s.html", "offline.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 const CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll([...SHELL, CDN]))); });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
