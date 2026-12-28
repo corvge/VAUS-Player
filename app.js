@@ -157,13 +157,13 @@ function renderPlayer() {
   if (sh.dataset.id !== (cur?.id || "")) { sh.dataset.id = cur?.id || ""; sh.replaceChildren(...(cur ? [shareBox("track", cur.id, cur.album_id, "Compartilhar faixa")] : [])); }
   renderNotes();
 }
-// ---------- capa (fixa parada, animada tocando) ----------
+// ---------- capa (GIF ou vídeo substitui a imagem) ----------
 let coverKey = "";
 function renderCover() {
   const still = cur?.cover_path || (cur && albums.find(a => a.id === cur.album_id)?.cover_path);
   const anim = cur?.anim_path && urls[cur.anim_path] ? cur.anim_path : "";
   const isVideo = /\.(mp4|webm|mov)$/i.test(anim);
-  const path = anim && (isVideo || !audio.paused) ? anim : still;
+  const path = anim || still;
   // só recria quando o arquivo muda, para o vídeo não voltar ao começo
   const key = urls[path] ? path : cur ? "vazia" : "sem-musica";
   if (key !== coverKey) {
@@ -449,10 +449,11 @@ function square(file) {
 }
 $("fCover").onchange = e => { const f = e.target.files[0], { table, item } = coverFor || {}; e.target.value = ""; if (!f) return; run(async () => {
   say("Enviando capa…");
-  const old = item.cover_path, path = await upload(await square(f), table === "albums" ? item.id : item.album_id);
-  await q(sb.from(table).update({ cover_path: path }).eq("id", item.id));
-  item.cover_path = path;
-  if (old) await files().remove([old]);
+  const old = [item.cover_path, item.anim_path].filter(Boolean), path = await upload(await square(f), table === "albums" ? item.id : item.album_id);
+  const change = table === "tracks" ? { cover_path: path, anim_path: null } : { cover_path: path };
+  await q(sb.from(table).update(change).eq("id", item.id));
+  Object.assign(item, change);
+  if (old.length) await files().remove(old);
   await sign([path]); await refresh(); say("");
 }); };
 // ---------- GIF ou vídeo na capa ----------
@@ -462,13 +463,11 @@ $("fAnim").onchange = e => { const f = e.target.files[0], t = animFor; e.target.
   if (!/\.(gif|mp4|webm|mov)$/i.test(f.name)) throw new Error("Envie um GIF ou um vídeo MP4, WebM ou MOV");
   if (f.size > 10 * 1024 * 1024) throw new Error("Use um GIF ou vídeo de até 10 MB");
   say("Enviando animação…");
-  const old = t.anim_path, change = { anim_path: await upload(f, t.album_id) };
-  // GIF sem capa fixa: usa o primeiro quadro quando a música estiver parada
-  if (!t.cover_path && /\.gif$/i.test(f.name)) change.cover_path = await upload(await square(f), t.album_id);
+  const old = [t.anim_path, t.cover_path].filter(Boolean), change = { anim_path: await upload(f, t.album_id), cover_path: null };
   await q(sb.from("tracks").update(change).eq("id", t.id));
   Object.assign(t, change);
-  if (old) await files().remove([old]);
-  await sign([change.anim_path, change.cover_path]); await refresh(); say("");
+  if (old.length) await files().remove(old);
+  await sign([change.anim_path]); await refresh(); say("");
 }); };
 $("btnNoAnim").onclick = () => run(async () => {
   const t = cur, old = t?.anim_path;
