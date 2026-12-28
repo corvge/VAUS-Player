@@ -109,6 +109,31 @@ nav{grid-area:2/1;grid-template-columns:1fr}
 .wrap>footer{grid-row:5}
 .wrap:has(>#app[hidden]){display:block;max-width:460px}
 }
+
+/* visual minimalista */
+:root{--card:#1c1c1e;--line:#2c2c2e;--fg:#d1d1d6;--mut:#98989f}
+h1{letter-spacing:-.5px;font-size:32px}
+header .sub{font-size:15px;letter-spacing:0;text-transform:none}
+h2{font-size:17px;letter-spacing:0;text-transform:none;color:var(--fg)}
+button{border:0;border-radius:18px;min-height:36px;font-size:14px}
+button:active{opacity:.55}
+button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+input[type=text],input[type=email],input[type=password],select,textarea{border:0;border-radius:10px}
+nav{gap:0;background:var(--card);border-radius:10px;padding:2px}
+nav button{background:none;border-radius:8px;min-height:34px}
+nav button[aria-current="true"]{background:#48484a;color:#fff}
+#app .wide{width:auto;display:block;margin:0 auto 14px}
+#cover{display:grid;border:0;box-shadow:0 16px 36px rgba(0,0,0,.6)}
+#edit{justify-content:center;margin:10px 0 6px}
+#app #edit>*{flex:none;width:auto;margin:0;min-height:32px;font-size:13px}
+#seek{display:block;margin:0}
+.ctl{margin:8px 0 18px}
+.ctl #play{width:72px;height:72px}
+.ctl svg{width:28px;height:28px}
+.ctl button[aria-pressed="false"]{color:var(--mut)}
+.card{background:#111;border:0}
+#mini,#sheet{background:#2c2c2e;border:0;border-radius:18px}
+#miniName{background:none;font-weight:600}
 </style>
 </head>
 <body>
@@ -130,9 +155,9 @@ nav{grid-area:2/1;grid-template-columns:1fr}
 <nav><button data-tab="player">Player</button><button data-tab="albums">Álbuns</button><button data-tab="projects">Projetos</button></nav>
 <main id="vPlayer">
   <div id="deck">
-  <div class="coverBox"><button id="cover" aria-label="Trocar capa"></button><span id="albumTag" hidden></span></div>
+  <div class="coverBox"><button type="button" id="cover" aria-label="Opções da capa" aria-expanded="false"></button><span id="albumTag" hidden></span></div>
   <div id="name"></div>
-  <div class="row" id="edit"><button id="btnName">Renomear</button><button id="btnCover">Trocar capa</button><button id="btnAnim">GIF ou vídeo</button><button id="btnNoAnim" hidden>Tirar animação</button></div>
+  <div class="row" id="edit" hidden><button id="btnName">Renomear</button><button id="btnCover">Trocar capa</button><button id="btnAnim">GIF ou vídeo</button><button id="btnNoAnim" hidden>Tirar animação</button><button id="btnNoCover" hidden>Remover capa</button><button id="delTrack">Excluir música</button></div>
   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posição da música">
   <div id="marks"></div>
   <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
@@ -143,7 +168,6 @@ nav{grid-area:2/1;grid-template-columns:1fr}
   <section id="notesBox">
         <button class="solid" id="addNote" style="margin:6px 0">Anotar neste ponto</button>
     <div id="shareTrack"></div>
-    <button class="wide" id="delTrack">Excluir música</button>
   </section>
 </main>
 <main id="vAlbums" hidden></main>

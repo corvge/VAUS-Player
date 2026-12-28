@@ -8,6 +8,7 @@ const audio = $("audio");
 const MAX = 50 * 1024 * 1024;
 const DAWS = ["Reaper", "FL Studio", "Ableton Live", "Outro"];
 let sb, user, albums = [], album = null, tracks = [], projects = [], urls = {}, cur = null, tab = "albums", queue = [];
+let editFor = null; // música com o menu da capa aberto
 
 const say = t => { $("msg").textContent = t || ""; $("msg").hidden = !t; if (t) scrollTo(0, 0); };
 const clock = s => isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00";
@@ -91,7 +92,10 @@ function renderPlayer() {
   $("albumTag").hidden = !albumName;
   $("btnNoAnim").hidden = !cur?.anim_path;
   $("name").textContent = cur ? cur.name : "Nenhuma música";
-  $("edit").hidden = $("notesBox").hidden = !cur;
+  $("notesBox").hidden = !cur;
+  $("edit").hidden = !cur || editFor !== cur.id;
+  $("cover").setAttribute("aria-expanded", String(!$("edit").hidden));
+  $("btnNoCover").hidden = !cur?.cover_path;
   paintPlay();
   $("mini").hidden = !cur || tab === "player";
   $("miniName").textContent = cur?.name || "";
@@ -285,7 +289,7 @@ function step(d, auto) {
   past.push(cur.id); select(rest[Math.floor(Math.random() * rest.length)]);
 }
 $("play").onclick = $("miniPlay").onclick = () => !cur ? (tab = "albums", show()) : audio.paused ? start() : audio.pause();
-$("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
+$("prev").onclick = () => { if (cur && audio.currentTime > 3) { audio.currentTime = 0; start(); } else step(-1); }; $("next").onclick = () => step(1);
 audio.onplay = audio.onpause = () => { remember(); renderCover(); paintPlay(); };
 audio.onended = () => { if (shuffle) step(1, true); else if (queue.findIndex(t => t.id === cur?.id) < queue.length - 1) step(1); };
 audio.onloadedmetadata = () => { if (resumeAt) { audio.currentTime = resumeAt < audio.duration - 2 ? resumeAt : 0; resumeAt = 0; } $("dur").textContent = clock(audio.duration); renderNotes(); };
@@ -338,7 +342,19 @@ $("fAudio").onchange = e => { const list = [...e.target.files], a = album; e.tar
 }); };
 let coverFor = null;
 function pickCover(table, item) { coverFor = { table, item }; $("fCover").click(); }
-$("cover").onclick = $("btnCover").onclick = () => cur ? pickCover("tracks", cur) : (tab = "albums", show());
+$("btnCover").onclick = () => cur && pickCover("tracks", cur);
+// tocar na capa mostra ou esconde as opções
+$("cover").onclick = () => {
+  if (!cur) return (tab = "albums", show());
+  editFor = editFor === cur.id ? null : cur.id;
+  renderPlayer();
+};
+$("btnNoCover").onclick = () => run(async () => {
+  const t = cur, old = t?.cover_path;
+  if (!old) return;
+  await q(sb.from("tracks").update({ cover_path: null }).eq("id", t.id));
+  t.cover_path = null; await files().remove([old]); renderPlayer();
+});
 function square(file) {
   return new Promise((ok, no) => {
     const u = URL.createObjectURL(file), i = new Image();
