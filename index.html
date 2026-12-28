@@ -49,7 +49,9 @@ input[type=text],select{font:inherit;color:inherit;background:var(--card);border
 .ctl button[aria-pressed="true"]::after{content:"";position:absolute;bottom:2px;width:6px;height:6px;border-radius:50%;background:#fff}
 
 #volBox{display:flex;align-items:center;gap:10px;margin:-10px 0 18px;color:var(--mut);font-size:13px}
-#vol{flex:1;accent-color:var(--fg);height:32px;margin:0}
+#volDown,#volUp{flex:none;width:44px;height:44px;padding:0;font-size:22px;touch-action:manipulation}
+#volNum{flex:none;width:40px;text-align:right}
+#vol{flex:1;min-width:0;accent-color:var(--fg);height:32px;margin:0}
 #deck .ctl+#volBox{margin-top:-12px}
 
 h2{font-size:13px;color:var(--mut);letter-spacing:.15em;text-transform:uppercase;margin:0 0 8px}
@@ -169,7 +171,7 @@ nav button[aria-current="true"]{background:#48484a;color:#fff}
   <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
   <div id="notes" class="card" hidden></div>
   <div class="ctl"><button type="button" id="shuffle" aria-label="Tocar em ordem aleatória" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2 7h3c5 0 7 10 12 10h3M2 17h3c2 0 3.500-1.500 4.700-3.300M12.500 10.200C13.700 8.500 15 7 17 7h3M18 4.500 20.500 7 18 9.500M18 14.500 20.500 17 18 19.500"/></svg></button><button type="button" id="prev" aria-label="Música anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2.500v14H5zM19 5v14L8 12z"/></svg></button><button type="button" id="play" aria-label="Tocar"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.500 20 12 8 19.500z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 4.500h3.500v15H6.500zM14 4.500h3.500v15H14z"/></svg></button><button type="button" id="next" aria-label="Próxima música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2.500v14H17zM5 5l11 7-11 7z"/></svg></button><button type="button" id="repeat" aria-label="Repetir esta música" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M4 12v-1a4 4 0 0 1 4-4h11M16.500 4.500 19 7l-2.500 2.500M20 12v1a4 4 0 0 1-4 4H5M7.500 14.500 5 17l2.500 2.500"/></svg></button></div>
-  <div id="volBox"><button type="button" id="mute">Silenciar</button><label id="volLabel">Volume<input type="range" id="vol" min="0" max="100" value="100"></label></div>
+  <div id="volBox"><button type="button" id="mute">Silenciar</button><button type="button" id="volDown" aria-label="Diminuir volume">−</button><label id="volLabel"><input type="range" id="vol" min="0" max="100" value="100" aria-label="Volume"></label><button type="button" id="volUp" aria-label="Aumentar volume">+</button><span id="volNum"></span></div>
   </div>
   <section id="notesBox">
         <button class="solid" id="addNote" style="margin:6px 0">Anotar neste ponto</button>
@@ -221,15 +223,30 @@ const wake = () => { if (ctx && ctx.state !== "running") ctx.resume().catch(() =
 function apply() {
   if (!fixed) player.volume = level / 100;
   else if (gain) gain.gain.value = player.muted ? 0 : level / 100;
+  document.getElementById("volNum").textContent = level + "%";
 }
-mute.onclick = () => { player.muted = !player.muted; mute.textContent = player.muted ? "Ativar som" : "Silenciar"; apply(); wake(); };
-vol.addEventListener("input", () => {
-  level = Number(vol.value);
+// o iPhone só libera a Web Audio dentro de um toque (click ou touchend), não durante o arrasto
+function unlock() {
+  if (!fixed || (level === 100 && !gain)) return;
+  connect(); wake(); apply();
+}
+function setLevel(v) {
+  level = Math.min(100, Math.max(0, v));
+  vol.value = level;
+  apply();
+  try { localStorage.setItem("vaus-volume", level); } catch {}
+}
+document.getElementById("volDown").onclick = () => { setLevel(level - 10); unlock(); };
+document.getElementById("volUp").onclick = () => { setLevel(level + 10); unlock(); };
+mute.onclick = () => {
+  player.muted = !player.muted; mute.textContent = player.muted ? "Ativar som" : "Silenciar";
   if (fixed) { connect(); wake(); }
   apply();
-  try { localStorage.setItem("vaus-volume", vol.value); } catch {}
-});
-player.addEventListener("play", () => { if (fixed && level < 100) { connect(); apply(); } wake(); });
+};
+vol.addEventListener("input", () => setLevel(Number(vol.value)));
+for (const type of ["change", "touchend"]) vol.addEventListener(type, unlock);
+document.addEventListener("click", unlock); // volume salvo: liga no primeiro toque (ex.: Tocar)
+player.addEventListener("play", wake);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !player.paused) wake(); });
 apply();
 
