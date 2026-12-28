@@ -34,9 +34,13 @@ input[type=text],select{font:inherit;color:inherit;background:var(--card);border
 #name{font-size:20px;font-weight:700;margin:14px 0 2px;overflow-wrap:anywhere}
 #seek{width:100%;accent-color:var(--fg);height:32px;margin:0}
 .times{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
-.ctl{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 22px}
-.ctl button{min-height:54px;padding:0;font-size:15px}
-.ctl svg{width:22px;height:22px;fill:currentColor;vertical-align:middle}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin:10px 0 22px;padding:14px 8px;border-radius:16px;background:linear-gradient(#212722,#151816)}
+.ctl button{position:relative;display:grid;place-items:center;flex:none;width:48px;height:56px;padding:0;background:none;border:0;color:#fff}
+.ctl svg{width:32px;height:32px;fill:currentColor}
+.ctl #play{width:92px;height:92px;border:1.5px solid #fff;border-radius:50%}
+#play .i-pause,#play.playing .i-play{display:none}
+#play.playing .i-pause{display:block}
+.ctl button[aria-pressed="true"]::after{content:"";position:absolute;bottom:2px;width:6px;height:6px;border-radius:50%;background:#fff}
 
 #volBox{display:flex;align-items:center;gap:10px;margin:-10px 0 18px;color:var(--mut);font-size:13px}
 #vol{flex:1;accent-color:var(--fg);height:32px;margin:0}
@@ -98,7 +102,7 @@ nav{grid-area:2/1;grid-template-columns:1fr}
 .wrap>#msg{grid-area:3/1}
 #notesBox{grid-area:4/1}
 #deck,#vAlbums,#vProjects{grid-area:1/2/5/3;width:100%;justify-self:center}
-#deck{max-width:max(320px,calc(100vh - 250px));max-width:max(320px,calc(100dvh - 250px))}
+#deck{max-width:max(320px,calc(100vh - 310px));max-width:max(320px,calc(100dvh - 310px))}
 #deck #name{text-align:center;margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #deck .ctl{margin-bottom:0}
 #deck .ctl+#volBox{margin:8px 0 0}
@@ -133,7 +137,7 @@ nav{grid-area:2/1;grid-template-columns:1fr}
   <div id="marks"></div>
   <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
   <div id="notes" class="card" hidden></div>
-  <div class="ctl"><button id="prev" aria-label="Música anterior">⏮&#xFE0E;</button><button id="back">−10s</button><button id="play" class="solid">Tocar</button><button id="fwd">+10s</button><button id="next" aria-label="Próxima música">⏭&#xFE0E;</button></div>
+  <div class="ctl"><button type="button" id="shuffle" aria-label="Tocar em ordem aleatória" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2 7h3c5 0 7 10 12 10h3M2 17h3c2 0 3.500-1.500 4.700-3.300M12.500 10.200C13.700 8.500 15 7 17 7h3M18 4.500 20.500 7 18 9.500M18 14.500 20.500 17 18 19.500"/></svg></button><button type="button" id="prev" aria-label="Música anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2.500v14H5zM19 5v14L8 12z"/></svg></button><button type="button" id="play" aria-label="Tocar"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.500 20 12 8 19.500z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 4.500h3.500v15H6.500zM14 4.500h3.500v15H14z"/></svg></button><button type="button" id="next" aria-label="Próxima música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2.500v14H17zM5 5l11 7-11 7z"/></svg></button><button type="button" id="repeat" aria-label="Repetir esta música" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M4 12v-1a4 4 0 0 1 4-4h11M16.500 4.500 19 7l-2.500 2.500M20 12v1a4 4 0 0 1-4 4H5M7.500 14.500 5 17l2.500 2.500"/></svg></button></div>
   <div id="volBox"><button type="button" id="mute">Silenciar</button><label id="volLabel">Volume<input type="range" id="vol" min="0" max="100" value="100"></label><span id="volHint" hidden>Ajuste o volume nos botões do aparelho</span></div>
   </div>
   <section id="notesBox">

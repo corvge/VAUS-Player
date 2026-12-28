@@ -92,7 +92,7 @@ function renderPlayer() {
   $("btnNoAnim").hidden = !cur?.anim_path;
   $("name").textContent = cur ? cur.name : "Nenhuma música";
   $("edit").hidden = $("notesBox").hidden = !cur;
-  $("play").textContent = $("miniPlay").textContent = audio.paused ? "Tocar" : "Pausar";
+  paintPlay();
   $("mini").hidden = !cur || tab === "player";
   $("miniName").textContent = cur?.name || "";
   const sh = $("shareTrack");
@@ -253,19 +253,41 @@ addEventListener("pagehide", remember);
 document.addEventListener("visibilitychange", () => { if (document.hidden) remember(); });
 
 // ---------- player ----------
+function paintPlay() {
+  $("miniPlay").textContent = audio.paused ? "Tocar" : "Pausar";
+  $("play").classList.toggle("playing", !audio.paused);
+  $("play").ariaLabel = audio.paused ? "Tocar" : "Pausar";
+}
+let shuffle = false, heard = new Set(), past = []; // aleatório: já tocadas e caminho de volta
+try { shuffle = localStorage.getItem("vaus-aleatorio") === "1"; audio.loop = localStorage.getItem("vaus-repetir") === "1"; } catch {}
+const paintModes = () => { $("shuffle").ariaPressed = shuffle; $("repeat").ariaPressed = audio.loop; };
+const keepMode = (key, on) => { try { localStorage.setItem(key, on ? "1" : "0"); } catch {} paintModes(); };
+$("shuffle").onclick = () => { shuffle = !shuffle; heard = new Set(); past = []; keepMode("vaus-aleatorio", shuffle); };
+$("repeat").onclick = () => { audio.loop = !audio.loop; keepMode("vaus-repetir", audio.loop); };
+paintModes();
 const start = () => { if (cur) audio.play().catch(() => renderPlayer()); };
 function select(t) {
   if (cur?.id !== t.id) { resumeAt = 0; cur = t; audio.src = urls[t.path] || ""; $("seek").value = 0; mark = null; draft = ""; }
   renderPlayer(); remember(); start();
 }
 function stop() { cur = null; audio.pause(); audio.removeAttribute("src"); audio.load(); }
-function step(d) { if (!cur || !queue.length) return; const i = queue.findIndex(t => t.id === cur.id); select(queue[(i + d + queue.length) % queue.length]); }
-const jump = s => { if (cur) audio.currentTime = Math.max(0, Math.min(audio.duration || 0, audio.currentTime + s)); };
+function step(d, auto) {
+  if (!cur || !queue.length) return;
+  if (!shuffle) { const i = queue.findIndex(t => t.id === cur.id); return select(queue[(i + d + queue.length) % queue.length]); }
+  if (d < 0) {
+    while (past.length) { const id = past.pop(), t = queue.find(x => x.id === id); if (t) return select(t); }
+    audio.currentTime = 0; return;
+  }
+  heard.add(cur.id);
+  let rest = queue.filter(t => !heard.has(t.id));
+  if (!rest.length) { if (auto) return; heard = new Set(); rest = queue.filter(t => t.id !== cur.id); }
+  if (!rest.length) return;
+  past.push(cur.id); select(rest[Math.floor(Math.random() * rest.length)]);
+}
 $("play").onclick = $("miniPlay").onclick = () => !cur ? (tab = "albums", show()) : audio.paused ? start() : audio.pause();
 $("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
-$("back").onclick = () => jump(-10); $("fwd").onclick = () => jump(10);
-audio.onplay = audio.onpause = () => { remember(); renderCover(); $("play").textContent = $("miniPlay").textContent = audio.paused ? "Tocar" : "Pausar"; };
-audio.onended = () => { if (queue.findIndex(t => t.id === cur?.id) < queue.length - 1) step(1); };
+audio.onplay = audio.onpause = () => { remember(); renderCover(); paintPlay(); };
+audio.onended = () => { if (shuffle) step(1, true); else if (queue.findIndex(t => t.id === cur?.id) < queue.length - 1) step(1); };
 audio.onloadedmetadata = () => { if (resumeAt) { audio.currentTime = resumeAt < audio.duration - 2 ? resumeAt : 0; resumeAt = 0; } $("dur").textContent = clock(audio.duration); renderNotes(); };
 audio.ontimeupdate = () => { remember(); $("cur").textContent = clock(audio.currentTime); if (audio.duration) $("seek").value = audio.currentTime / audio.duration * 1000; };
 $("seek").oninput = () => { if (audio.duration) audio.currentTime = $("seek").value / 1000 * audio.duration; };
