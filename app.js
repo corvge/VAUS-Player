@@ -36,8 +36,10 @@ async function upload(file, albumId) {
   return path;
 }
 async function sign(paths) {
-  const list = [...new Set(paths.filter(Boolean))];
-  if (!list.length) return;
+  // o que está baixado toca direto do aparelho
+  for (const p of paths) if (Offline.local[p]) urls[p] = Offline.local[p];
+  const list = [...new Set(paths.filter(p => p && !Offline.local[p]))];
+  if (!list.length || !navigator.onLine) return;
   for (const r of await q(files().createSignedUrls(list, 60 * 60 * 12))) if (r.signedUrl) urls[r.path] = r.signedUrl;
 }
 
@@ -58,14 +60,30 @@ function shareBox(kind, id, albumId, label) {
 }
 
 // ---------- carregar ----------
+let offline = false; // true quando a lista veio do aparelho
 async function loadAlbums() {
-  albums = await q(sb.from("albums").select("*").order("created"));
+  const saved = Offline.albums(user.id);
+  try {
+    if (!navigator.onLine) throw new Error("Sem internet");
+    albums = await q(sb.from("albums").select("*").order("created"));
+    offline = false;
+  } catch (e) {
+    if (!saved.length && navigator.onLine) throw e;
+    albums = saved; offline = true;
+  }
   await sign(albums.map(a => a.cover_path));
   album = albums.find(a => a.id === album?.id) || null;
 }
 async function loadAlbum() {
   if (!album) { tracks = []; projects = []; return; }
   const id = album.id;
+  if (offline) {
+    const e = Offline.get(user.id, id);
+    tracks = e?.tracks || []; projects = []; album.members = [];
+    await sign(tracks.flatMap(x => [x.path, x.cover_path, x.anim_path]));
+    if (cur) cur = tracks.find(x => x.id === cur.id) || cur;
+    return;
+  }
   const t = await q(sb.from("tracks").select("*, notes(*)").eq("album_id", id).order("created"));
   const p = await q(sb.from("projects").select("*, versions(*)").eq("album_id", id).order("created"));
   const m = await q(sb.from("members").select("*").eq("album_id", id));
@@ -73,6 +91,42 @@ async function loadAlbum() {
   if (album?.id !== id) return;
   tracks = t; projects = p; album.members = m;
   if (cur) cur = tracks.find(x => x.id === cur.id) || cur;
+  // álbum já baixado: atualiza nomes e notas guardados no aparelho
+  if (Offline.get(user.id, id)) await Offline.save(user.id, album, t).then(forget).catch(() => {});
+}
+// ---------- baixar álbum ----------
+const forget = removed => removed.forEach(p => delete urls[p]);
+let downloading = null; // { id, text }
+async function download(a) {
+  if (downloading) return;
+  const list = tracks.slice(), who = user.id;
+  downloading = { id: a.id, text: "Preparando…" };
+  try {
+    navigator.storage?.persist?.().catch(() => {}); // pede para o navegador não apagar sozinho
+    show();
+    await sign([a.cover_path, ...list.flatMap(t => [t.path, t.cover_path, t.anim_path])]);
+    const extra = async path => { if (path && urls[path]) await Offline.saveFile(path, urls[path]).catch(() => {}); };
+    await extra(a.cover_path);
+    for (const [i, t] of list.entries()) {
+      downloading.text = `Baixando ${i + 1} de ${list.length}…`; show();
+      await Offline.saveFile(t.path, urls[t.path]);
+      await extra(t.cover_path); await extra(t.anim_path);
+      if (user?.id !== who) return;
+      await Offline.save(who, a, list);
+    }
+    say("");
+  } finally { downloading = null; if (user) show(); }
+}
+function downloadBox(a) {
+  if (!Offline.available()) return "";
+  const entry = Offline.get(user.id, a.id);
+  if (downloading?.id === a.id) return node("p", { className: "msg", role: "status", textContent: downloading.text });
+  const missing = tracks.filter(t => !entry?.tracks.some(x => x.path === t.path)).length;
+  return node("div", {},
+    tracks.length && !entry && !offline ? btn("Baixar álbum para ouvir offline", () => run(() => download(a)), "wide") : "",
+    entry && missing && !offline ? btn(`Baixar o que falta (${missing})`, () => run(() => download(a)), "wide") : "",
+    entry ? node("p", { className: "msg", textContent: `${entry.tracks.length} faixa(s) disponível(is) sem internet.` }) : "",
+    entry ? twice("Remover download", async () => { forget(await Offline.remove(user.id, a.id)); await refresh(); }) : "");
 }
 const refresh = async () => { await loadAlbums(); await loadAlbum(); show(); };
 
@@ -152,11 +206,12 @@ function openMark(at) {
   const t = cur;
   mark = { track: t.id, at }; draft = ""; audio.currentTime = at; renderNotes();
   // busca notas novas de quem recebeu o link
-  run(async () => { t.notes = await q(sb.from("notes").select("*").eq("track_id", t.id)); if (cur !== t) return; const typing = document.activeElement?.tagName === "TEXTAREA"; renderNotes(); if (typing) $("notes").querySelector("textarea")?.focus(); });
+  if (!offline && navigator.onLine) run(async () => { t.notes = await q(sb.from("notes").select("*").eq("track_id", t.id)); if (cur !== t) return; const typing = document.activeElement?.tagName === "TEXTAREA"; renderNotes(); if (typing) $("notes").querySelector("textarea")?.focus(); });
 }
 const saveNote = () => run(async () => {
   const text = draft.trim(), t = cur, m = mark;
   if (!t || !m || !text) return;
+  if (!navigator.onLine) return say("Para salvar a nota, conecte à internet.");
   const n = await q(sb.from("notes").insert({ track_id: t.id, at: m.at, text, author: myName() }).select().single());
   (t.notes ||= []).push(n); draft = ""; renderNotes();
 });
@@ -169,15 +224,20 @@ function renderAlbums() {
   const box = $("vAlbums");
   if (!album) {
     box.replaceChildren(
-      btn("+ Novo álbum", () => run(async () => {
+      offline ? node("p", { className: "msg", textContent: "Sem internet: aqui estão os álbuns baixados." }) : btn("+ Novo álbum", () => run(async () => {
         const id = await q(sb.rpc("create_album", { album_name: "Novo álbum", who: myName() }));
         await loadAlbums(); album = albums.find(a => a.id === id); await loadAlbum(); show();
       }), "solid wide"),
       node("div", { className: "grid" }, ...albums.map(a => node("button", { className: "alb", onclick: () => run(async () => { album = a; await loadAlbum(); show(); }) },
-        picture(a.cover_path, "thumb"), a.name))));
+        picture(a.cover_path, "thumb"), a.name, Offline.get(user.id, a.id) ? node("small", { textContent: "Baixado" }) : ""))));
     return;
   }
   const a = album, mine = a.owner === user.id;
+  if (offline) return box.replaceChildren(
+    btn("‹ Álbuns", () => { album = null; show(); }, "wide"),
+    node("h2", { textContent: a.name }),
+    ...tracks.map(t => btn(t.name, () => { queue = tracks.slice(); select(t); tab = "player"; show(); }, "wide")),
+    downloadBox(a));
   const link = location.origin + location.pathname + "?c=" + a.code;
   const invite = node("input", { type: "text", readOnly: true, value: link, ariaLabel: "Link de convite" });
   const copy = btn("Copiar convite", async () => { try { await navigator.clipboard.writeText(link); copy.textContent = "Copiado"; } catch { invite.select(); } }, "solid wide");
@@ -191,6 +251,7 @@ function renderAlbums() {
       field(t.name, "Nome da faixa", v => v && run(async () => { await q(sb.from("tracks").update({ name: v }).eq("id", t.id)); t.name = v; renderPlayer(); })),
       btn("›", () => { queue = tracks.slice(); select(t); tab = "player"; show(); }))),
     btn("+ Enviar faixas (até 50 MB cada)", () => $("fAudio").click(), "solid wide"),
+    downloadBox(a),
     shareBox("album", a.id, a.id, "Compartilhar álbum (só ouvir)"),
     node("h2", { className: "gap", textContent: "Colaboradores" }),
     node("p", { textContent: (a.members || []).map(m => m.name).join(", ") }),
@@ -408,14 +469,18 @@ $("fProj").onchange = e => { const f = e.target.files[0], a = album, old = proje
 const invite = new URLSearchParams(location.search).get("c");
 if (invite) try { localStorage.setItem("vaus-convite", invite); } catch {}
 async function enter(session) {
-  const changed = session?.user?.id !== user?.id;
-  user = session?.user || null;
+  await Offline.ready;
+  if (session?.user) Offline.keepUser(session.user);
+  // sem sessão por falta de rede: usa a última conta deste aparelho (ao sair, ela é apagada)
+  const next = session?.user || Offline.user();
+  const changed = next?.id !== user?.id;
+  user = next;
   $("auth").hidden = !!user; $("app").hidden = $("out").hidden = !user;
   if (!user) { stop(); album = null; albums = []; tracks = []; projects = []; $("mini").hidden = true; return; }
   if (!changed) return;
   await run(async () => {
     let code = invite; try { code = code || localStorage.getItem("vaus-convite"); } catch {}
-    if (code) {
+    if (code && navigator.onLine) {
       try { localStorage.removeItem("vaus-convite"); } catch {}
       history.replaceState(null, "", location.pathname);
       const id = await q(sb.rpc("join_album", { invite: code, who: myName() }));
@@ -434,7 +499,9 @@ $("signup").onclick = () => { if (!$("auth").reportValidity()) return; say(""); 
 }); };
 $("guest").onclick = () => { say(""); run(async () => { await q(sb.auth.signInAnonymously({ options: { data: { name: $("who").value.trim().slice(0, 60) || "Visitante" } } })); }); };
 $("out").onclick = () => run(async () => {
-  if (user?.is_anonymous && !confirm("Você entrou sem conta. Se sair, perde o acesso ao que criou. Sair mesmo assim?")) return; await q(sb.auth.signOut()); });
+  if (user?.is_anonymous && !confirm("Você entrou sem conta. Se sair, perde o acesso ao que criou. Sair mesmo assim?")) return;
+  if (!navigator.onLine) return say("Conecte à internet para sair da conta.");
+  await q(sb.auth.signOut()); Offline.keepUser(null); await Offline.clear(); urls = {}; });
 
 if (SUPABASE_URL.startsWith("COLE")) say("Falta preencher a URL e a chave do Supabase no arquivo app.js.");
 else {
@@ -442,8 +509,13 @@ else {
   // setTimeout: o Supabase não permite chamadas dentro deste aviso
   sb.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY") $("newpass").hidden = false;
+    if (event === "SIGNED_OUT") Offline.keepUser(null);
     setTimeout(() => enter(session), 0);
   });
+  // sem internet, não espera o servidor para abrir
+  if (!navigator.onLine && Offline.user()) enter(null);
+  addEventListener("online", () => { if (user) run(async () => { await refresh(); }); });
+  addEventListener("offline", () => { if (user) run(async () => { await refresh(); }); });
 }
 
 // ---------- controles na tela bloqueada ----------
