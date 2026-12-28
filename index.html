@@ -5,6 +5,12 @@
 <title>VAUS</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="VAUS">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{color-scheme:dark;--bg:#000;--card:#111;--line:#2a2a2a;--fg:#d6d6d6;--mut:#8a8a8a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -183,6 +189,7 @@ nav button[aria-current="true"]{background:#48484a;color:#fff}
 <audio id="audio" preload="metadata"></audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 <script>
 // no computador, Renomear e Trocar capa ficam na esquerda
 const wide = matchMedia("(min-width:900px)"), editRow = document.getElementById("edit");

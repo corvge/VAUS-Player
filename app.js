@@ -445,3 +445,19 @@ else {
     setTimeout(() => enter(session), 0);
   });
 }
+
+// ---------- controles na tela bloqueada ----------
+if ("mediaSession" in navigator) {
+  const ms = navigator.mediaSession;
+  audio.addEventListener("playing", () => {
+    if (!cur) return;
+    const a = albums.find(x => x.id === cur.album_id), art = urls[cur.cover_path || a?.cover_path];
+    ms.metadata = new MediaMetadata({ title: cur.name, artist: "VAUS", album: a?.name || "", artwork: art ? [{ src: art, sizes: "700x700", type: "image/jpeg" }] : [] });
+  });
+  const actions = {
+    play: start, pause: () => audio.pause(),
+    previoustrack: () => $("prev").onclick(), nexttrack: () => step(1),
+    seekto: d => { audio.currentTime = d.seekTime; }
+  };
+  for (const [name, fn] of Object.entries(actions)) try { ms.setActionHandler(name, fn); } catch {}
+}
