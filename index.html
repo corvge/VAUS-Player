@@ -1,88 +1,3 @@
-corvge
-VAUS-Player
-Repository navigation
-Code
-Issues
-Pull requests
-Agents
-Actions
-Projects
-Wiki
-Security and quality
-Insights
-Settings
-Files
-Go to file
-t
-T
-supabase
-app.js
-apple-touch-icon.png
-banco.sql
-icon-192.png
-icon-512.png
-index.hml.html
-index.html
-index_hml.html
-manifest.webmanifest
-offline.js
-s.html
-sw.js
-VAUS-Player
-/
-index_hml.html
-in
-main
-
-Edit
-
-Preview
-Indent mode
-
-Spaces
-Indent size
-
-2
-Line wrap mode
-
-No wrap
-Editing index_hml.html file contents
-1
-2
-3
-4
-5
-6
-7
-8
-9
-10
-11
-12
-13
-14
-15
-16
-17
-18
-19
-20
-21
-22
-23
-24
-25
-26
-27
-28
-29
-30
-31
-32
-33
-34
-35
-36
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -119,4 +34,157 @@ input[type=text],select{font:inherit;color:inherit;background:var(--card);border
 .ctl{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 22px}
 .ctl button{min-height:54px;padding:0;font-size:15px}
 .ctl svg{width:22px;height:22px;fill:currentColor;vertical-align:middle}
-Use Control + Shift + m to toggle the tab key moving focus. Alternatively, use esc then tab to move to the next interactive element on the page.
+
+#volBox{display:flex;align-items:center;gap:10px;margin:-10px 0 18px;color:var(--mut);font-size:13px}
+#vol{flex:1;accent-color:var(--fg);height:32px;margin:0}
+#deck .ctl+#volBox{margin-top:-12px}
+
+h2{font-size:13px;color:var(--mut);letter-spacing:.15em;text-transform:uppercase;margin:0 0 8px}
+textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;resize:vertical}
+.note{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.note p{flex:1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note.done p{text-decoration:line-through;color:var(--mut)}
+.note button{min-height:36px;padding:2px 10px;font-size:14px}
+#list{margin-top:8px}
+.track{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:8px;padding:8px}
+.track.on{border-color:var(--fg)}
+.thumb{width:48px;height:48px;border-radius:8px;background:var(--line);object-fit:cover;flex:none}
+.track span{flex:1;overflow-wrap:anywhere}
+.track small{color:var(--mut)}
+#del{width:100%;margin-top:6px;color:var(--mut)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.alb{padding:8px;text-align:left;overflow-wrap:anywhere}
+.alb .thumb{width:100%;height:auto;aspect-ratio:1;display:block;margin-bottom:6px}
+.alb small{display:block;color:var(--mut)}
+.bigcover{display:block;width:60%;margin:0 auto 10px;aspect-ratio:1;padding:0;overflow:hidden;color:var(--mut)}
+.bigcover img{width:100%;height:100%;object-fit:cover;display:block}
+.line{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.line button{flex:none}
+.chip{min-height:36px;margin:0 6px 6px 0;border-radius:20px;font-size:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+h2.gap{margin-top:20px}
+
+#mini,#sheet{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:436px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#mini{display:flex;gap:10px;align-items:center}
+#miniName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#sheet{border-color:var(--fg);z-index:2}
+
+input[type=email],input[type=password]{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%;margin-bottom:8px}
+#auth input[type=text]{margin-bottom:8px}
+#marks{position:relative;height:28px}
+#marks button{position:absolute;top:2px;transform:translateX(-50%);width:24px;min-height:24px;height:24px;padding:0;border-radius:50% 50% 50% 4px;background:var(--fg);border:0;color:#000;font-size:12px}
+#marks button[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:2px}
+.link{background:none;border:0;width:100%;text-decoration:underline;color:var(--mut)}
+/* login no celular */
+@media (max-width:899px){
+.wrap:has(>#auth:not([hidden])){display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.wrap:has(>#auth:not([hidden]))>header{justify-content:center;text-align:center}
+.wrap:has(>#auth:not([hidden])) h1{padding-left:.35em}
+.wrap:has(>#auth:not([hidden])) .sub{padding-left:.5em}
+.wrap>#auth{margin:auto 0}
+.wrap:has(>#auth:not([hidden]))>footer{margin:0!important}
+}
+/* computador */
+@media (min-width:900px){
+.wrap{max-width:1200px;padding:16px 32px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr auto;column-gap:48px;align-content:start}
+.wrap>*{grid-column:1/-1;min-width:0}
+#app:not([hidden]),#vPlayer:not([hidden]){display:contents}
+.wrap>header{grid-area:1/1}
+nav{grid-area:2/1;grid-template-columns:1fr}
+.wrap>#msg{grid-area:3/1}
+#notesBox{grid-area:4/1}
+#deck,#vAlbums,#vProjects{grid-area:1/2/5/3;width:100%;justify-self:center}
+#deck{max-width:max(320px,calc(100vh - 250px));max-width:max(320px,calc(100dvh - 250px))}
+#deck #name{text-align:center;margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#deck .ctl{margin-bottom:0}
+#deck .ctl+#volBox{margin:8px 0 0}
+.wrap>footer{grid-row:5}
+.wrap:has(>#app[hidden]){display:block;max-width:460px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>VAUS</h1><div class="sub">Player</div></div><button id="out" hidden>Sair</button></header>
+<p class="msg" id="msg" role="status" hidden></p>
+<form id="auth" hidden>
+  <input type="text" id="who" placeholder="Seu nome (só ao criar conta)" autocomplete="name">
+  <input type="email" id="email" placeholder="E-mail" autocomplete="email" required>
+  <input type="password" id="pass" placeholder="Senha (mínimo 8)" autocomplete="current-password" minlength="8" required>
+  <label style="display:flex;align-items:center;gap:8px;min-height:36px"><input type="checkbox" id="remember" style="width:20px;height:20px;accent-color:var(--fg)">Lembrar meu nome e e-mail</label>
+  <div class="row"><button class="solid" id="login">Entrar</button><button type="button" id="signup">Criar conta</button></div>
+  <button type="button" class="wide" id="guest">Entrar sem conta</button>
+  <button type="button" class="link" id="forgot">Redefinir senha</button>
+  <div id="forgotBox" hidden><input type="email" id="resetEmail" placeholder="E-mail usado na conta" aria-label="E-mail usado na conta"><button type="button" class="wide solid" id="sendReset">Enviar link</button></div>
+</form>
+<div id="newpass" class="card" hidden><input type="password" id="newPass" placeholder="Nova senha (mínimo 8)" autocomplete="new-password" aria-label="Nova senha"><button type="button" class="wide solid" id="savePass">Salvar nova senha</button></div>
+<div id="app" hidden>
+<nav><button data-tab="player">Player</button><button data-tab="albums">Álbuns</button><button data-tab="projects">Projetos</button></nav>
+<main id="vPlayer">
+  <div id="deck">
+  <button id="cover" aria-label="Trocar capa"></button>
+  <div id="name"></div>
+  <div class="row" id="edit"><button id="btnName">Renomear</button><button id="btnCover">Trocar capa</button></div>
+  <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posição da música">
+  <div id="marks"></div>
+  <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div id="notes" class="card" hidden></div>
+  <div class="ctl"><button id="prev" aria-label="Música anterior">⏮&#xFE0E;</button><button id="back">−10s</button><button id="play" class="solid">Tocar</button><button id="fwd">+10s</button><button id="next" aria-label="Próxima música">⏭&#xFE0E;</button></div>
+  <label id="volBox">Volume<input type="range" id="vol" min="0" max="100" value="100"></label>
+  </div>
+  <section id="notesBox">
+        <button class="solid" id="addNote" style="margin:6px 0">Anotar neste ponto</button>
+    <div id="shareTrack"></div>
+    <button class="wide" id="delTrack">Excluir música</button>
+  </section>
+</main>
+<main id="vAlbums" hidden></main>
+<main id="vProjects" hidden></main>
+</div>
+<input type="file" id="fAudio" multiple hidden>
+<input type="file" id="fCover" accept="image/*" hidden>
+<input type="file" id="fProj" hidden>
+<footer class="msg" style="text-align:center;margin:24px 0 90px">Criado por Patrick de Oliveira.<br>Sem uso comercial, apenas para testes.</footer>
+</div>
+<div id="mini" hidden><button id="miniName"></button><button id="miniPlay" class="solid"></button></div>
+<audio id="audio" preload="metadata"></audio>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+// no computador, Renomear e Trocar capa ficam na esquerda
+const wide = matchMedia("(min-width:900px)"), editRow = document.getElementById("edit");
+const place = () => wide.matches ? document.getElementById("notesBox").prepend(editRow) : document.getElementById("seek").before(editRow);
+wide.addEventListener("change", place); place();
+
+// volume (no iPhone o navegador não deixa mudar, então o controle some)
+const player = document.getElementById("audio"), vol = document.getElementById("vol");
+player.volume = 0.5;
+if (player.volume !== 0.5) document.getElementById("volBox").hidden = true;
+let level = 100;
+try { level = Number(localStorage.getItem("vaus-volume") ?? 100); } catch {}
+if (!(level >= 0 && level <= 100)) level = 100;
+vol.value = level; player.volume = level / 100;
+vol.addEventListener("input", () => {
+  player.volume = vol.value / 100;
+  try { localStorage.setItem("vaus-volume", vol.value); } catch {}
+});
+
+// lembrar nome e e-mail (a senha nunca é salva aqui)
+const byId = id => document.getElementById(id), KEY_LOGIN = "vaus-login";
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY_LOGIN));
+  if (saved) { byId("who").value = saved.name; byId("email").value = saved.email; byId("remember").checked = true; }
+} catch {}
+const keep = () => {
+  try {
+    if (byId("remember").checked) localStorage.setItem(KEY_LOGIN, JSON.stringify({ name: byId("who").value, email: byId("email").value }));
+    else localStorage.removeItem(KEY_LOGIN);
+  } catch {}
+};
+byId("auth").addEventListener("submit", keep);
+byId("signup").addEventListener("click", keep);
+byId("remember").addEventListener("change", e => { if (!e.target.checked) keep(); });
+</script>
+</body>
+</html>
