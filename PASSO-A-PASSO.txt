@@ -1,0 +1,28 @@
+VAUS - COMO PUBLICAR
+
+Faça nesta ordem.
+
+1) SUPABASE - banco
+   - Abra o projeto no Supabase > SQL Editor > New query.
+   - Cole todo o conteúdo de "atualizacao-so-ouvir.sql" e toque em Run.
+   - Não rode o banco.sql de novo.
+
+2) SUPABASE - função
+   - Edge Functions > share > Code.
+   - Apague o código e cole o de "supabase/functions/share/index.ts".
+   - Publique (Deploy).
+   - Confira que a verificação de JWT continua DESLIGADA.
+
+3) GITHUB - site
+   - Abra o repositório do site > Add file > Upload files.
+   - Envie s.html, sw.js, app.js e index.html para a mesma pasta
+     onde esses arquivos já estão (substituindo).
+   - Toque em Commit changes e aguarde o site atualizar.
+
+4) TESTE
+   - Feche e abra o site de novo.
+   - No álbum, copie o link "Compartilhar álbum (só ouvir)".
+   - Abra em aba anônima: deve tocar, sem botão de anotar.
+     (Aba anônima pode não salvar offline.)
+   - Em aba normal, toque em "Ouvir offline", ative o modo avião
+     e abra o link de novo.
