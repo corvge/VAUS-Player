@@ -36,7 +36,7 @@ input[type=text],select{font:inherit;color:inherit;background:var(--card);border
 #cover img,#cover video{width:100%;height:100%;object-fit:cover;display:block}
 .coverBox{position:relative}
 #albumTag{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.75);color:#fff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-#volLabel{display:flex;flex:1;align-items:center;gap:10px}
+#volLabel{display:flex;flex:1;min-width:0;align-items:center;gap:10px}
 #name{font-size:20px;font-weight:700;margin:14px 0 2px;overflow-wrap:anywhere}
 #seek{width:100%;accent-color:var(--fg);height:32px;margin:0}
 .times{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
@@ -76,11 +76,6 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);border-r
 .bigcover img{width:100%;height:100%;object-fit:cover;display:block}
 .line{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .line button{flex:none}
-.line .tplay{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%}
-.tplay svg{width:18px;height:18px;fill:currentColor}
-.tplay .i-pause,.tplay.playing .i-play{display:none}
-.tplay.playing .i-pause{display:block}
-.line .tname{flex:1;min-width:0;min-height:44px;text-align:left;overflow-wrap:anywhere;font-size:16px}
 .chip{min-height:36px;margin:0 6px 6px 0;border-radius:20px;font-size:14px}
 .card{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
 h2.gap{margin-top:20px}
@@ -115,7 +110,7 @@ nav{grid-area:2/1;grid-template-columns:1fr}
 .wrap>#msg{grid-area:3/1}
 #notesBox{grid-area:4/1}
 #deck,#vAlbums,#vProjects{grid-area:1/2/5/3;width:100%;justify-self:center}
-#deck{max-width:max(320px,calc(100vh - 310px));max-width:max(320px,calc(100dvh - 310px))}
+#deck{max-width:max(320px,calc(100vh - 358px));max-width:max(320px,calc(100dvh - 358px))}
 #deck #name{text-align:center;margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #deck .ctl{margin-bottom:0}
 #deck .ctl+#volBox{margin:8px 0 0}
@@ -147,20 +142,18 @@ nav button[aria-current="true"]{background:#48484a;color:#fff}
 .card{background:#111;border:0}
 #mini,#sheet{background:#2c2c2e;border:0;border-radius:18px}
 #miniName{background:none;font-weight:600}
-
-/* tela cheia: só no computador (mouse ou trackpad) */
-#full{display:none}
-@media (min-width:900px) and (hover:hover) and (pointer:fine){
-#full{display:grid;place-items:center;position:absolute;z-index:1;top:10px;right:10px;width:36px;height:36px;min-height:0;padding:0;border-radius:10px;background:rgba(0,0,0,.6);color:#fff}
-}
-#full svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-body.full{overflow:hidden}
-body.full #deck{--s:max(200px,min(90vw,calc(100vh - 290px)));position:fixed;inset:0;z-index:10;max-width:none;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:16px}
-body.full #deck>*{width:max(var(--s),min(360px,90vw));flex:none}
-body.full #deck>.coverBox{width:var(--s)}
-body.full #deck>#name{margin:14px 0 6px}
-body.full #deck>:is(#edit,#marks,#notes),body.full #albumTag{display:none!important}
-body.full #cover{pointer-events:none}
+/* curtidas */
+#social{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 4px;font-size:14px;font-variant-numeric:tabular-nums}
+#like{display:grid;place-items:center;width:44px;height:44px;margin-left:-9px;padding:0;background:none;touch-action:manipulation}
+#like svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.6;transition:transform .2s}
+#like[aria-pressed="true"] svg{fill:#ff375f;stroke:#ff375f;transform:scale(1.08)}
+#likes{font-weight:600}
+#plays{margin-left:auto;color:var(--mut)}
+#cover{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.burst{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.burst svg{width:36%;fill:#fff;filter:drop-shadow(0 4px 18px rgba(0,0,0,.45));animation:burst .8s ease-out both}
+@keyframes burst{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.12);opacity:1}45%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+.stat{flex:none;color:var(--mut);font-size:12px;white-space:pre}
 </style>
 </head>
 <body>
@@ -182,8 +175,9 @@ body.full #cover{pointer-events:none}
 <nav><button data-tab="player">Player</button><button data-tab="albums">Álbuns</button><button data-tab="projects">Projetos</button></nav>
 <main id="vPlayer">
   <div id="deck">
-  <div class="coverBox"><button type="button" id="full" aria-label="Tela cheia" title="Tela cheia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button type="button" id="cover" aria-label="Opções da capa" aria-expanded="false"></button><span id="albumTag" hidden></span></div>
+  <div class="coverBox"><button type="button" id="cover" aria-label="Opções da capa" aria-expanded="false"></button><span id="albumTag" hidden></span></div>
   <div id="name"></div>
+  <div id="social" hidden><button type="button" id="like" aria-label="Curtir" aria-pressed="false"></button><span id="likes"></span><span id="plays"></span></div>
   <div class="row" id="edit" hidden><button id="btnName">Renomear</button><button id="btnCover">Trocar capa</button><button id="btnAnim">GIF ou vídeo</button><button id="btnNoAnim" hidden>Tirar animação</button><button id="btnNoCover" hidden>Remover capa</button><button id="delTrack">Excluir música</button></div>
   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posição da música">
   <div id="marks"></div>
@@ -204,12 +198,13 @@ body.full #cover{pointer-events:none}
 <input type="file" id="fCover" accept="image/*" hidden>
 <input type="file" id="fProj" hidden>
 <input type="file" id="fAnim" accept="image/gif,video/mp4,video/webm,video/quicktime" hidden>
-<footer class="msg" style="text-align:center;margin:24px 0 90px">Criado por Patrick de Oliveira.<br>Sem uso comercial, apenas para testes.<br><a href="s.html" style="color:inherit">Álbuns salvos por link</a></footer>
+<footer class="msg" style="text-align:center;margin:24px 0 90px">Criado por Patrick de Oliveira.<br>Sem uso comercial, apenas para testes.</footer>
 </div>
 <div id="mini" hidden><button id="miniName"></button><button id="miniPlay" class="solid"></button></div>
 <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="offline.js"></script>
+<script src="curtidas.js"></script>
 <script src="app.js"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 <script>
@@ -217,20 +212,6 @@ body.full #cover{pointer-events:none}
 const wide = matchMedia("(min-width:900px)"), editRow = document.getElementById("edit");
 const place = () => wide.matches ? document.getElementById("notesBox").prepend(editRow) : document.getElementById("seek").before(editRow);
 wide.addEventListener("change", place); place();
-
-// tela cheia: fica só a capa e os controles
-const fullBtn = document.getElementById("full");
-function setFull(on) {
-  document.body.classList.toggle("full", on);
-  fullBtn.ariaLabel = fullBtn.title = on ? "Sair da tela cheia" : "Tela cheia";
-  // se o navegador recusar, o modo continua valendo dentro da janela
-  if (on) document.documentElement.requestFullscreen?.().catch(() => {});
-  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-}
-fullBtn.onclick = () => setFull(!document.body.classList.contains("full"));
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setFull(false); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") setFull(false); });
-wide.addEventListener("change", () => { if (!wide.matches) setFull(false); });
 
 // volume: no iPhone o <audio> não deixa mudar o volume, então ele passa pela Web Audio
 const player = document.getElementById("audio"), vol = document.getElementById("vol"), mute = document.getElementById("mute");
@@ -303,5 +284,6 @@ byId("auth").addEventListener("submit", keep);
 byId("signup").addEventListener("click", keep);
 byId("remember").addEventListener("change", e => { if (!e.target.checked) keep(); });
 </script>
+<script>document.getElementById("like").innerHTML = HEART;</script>
 </body>
 </html>
