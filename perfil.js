@@ -17,7 +17,7 @@
 #perfil button.solid{background:#d1d1d6;color:#000}
 #perfil button:disabled{opacity:.4}
 #perfil .zona{margin-top:36px;padding-top:18px;border-top:1px solid #2c2c2e;text-align:left}
-#perfil .zona input{box-sizing:border-box;width:100%;min-height:44px;margin:0 0 10px;padding:6px 10px;border:0;border-radius:10px;background:#1c1c1e;color:#d1d1d6;font:inherit;font-size:16px}
+#perfil .nome,#perfil .zona input{box-sizing:border-box;width:100%;min-height:44px;margin:0 0 10px;padding:6px 10px;border:0;border-radius:10px;background:#1c1c1e;color:#d1d1d6;font:inherit;font-size:16px}
 #perfil .zona button{width:100%;margin:0 0 8px;color:#ff453a}
 #perfil [role=status]{color:#d1d1d6}
 ` }));
@@ -55,6 +55,8 @@
     d.setAttribute("aria-label", "Perfil");
     d.innerHTML = `<div>
 <div class="foto"></div><h3></h3><p class="mail"></p>
+<input type="text" class="nome" aria-label="Seu nome" placeholder="Seu nome" maxlength="60" autocomplete="name">
+<button type="button" data-a="name">Salvar nome</button>
 <p role="status"></p>
 <input type="file" accept="image/*" hidden>
 <button type="button" class="solid" data-a="photo"></button><button type="button" data-a="remove">Remover foto</button><br>
@@ -66,7 +68,8 @@
 <button type="button" data-a="delete" disabled>Excluir minha conta</button>
 </section></div>`;
     const at = a => d.querySelector(`[data-a=${a}]`), status = d.querySelector("[role=status]");
-    const file = d.querySelector("input[type=file]"), word = d.querySelector("input[type=text]");
+    const file = d.querySelector("input[type=file]"), word = d.querySelector(".zona input"), nome = d.querySelector(".nome");
+    nome.value = myName();
     d.querySelector("h3").textContent = myName();
     d.querySelector(".mail").textContent = me.email || "Entrou sem conta";
     let busy = false;
@@ -87,6 +90,17 @@
       });
     };
     at("remove").onclick = () => work("Removendo foto…", () => setPhoto(null));
+    at("name").onclick = () => {
+      const name = nome.value.trim();
+      if (!name) return status.textContent = "Escreva seu nome.";
+      work("Salvando nome…", async () => {
+        me = (await q(sb.auth.updateUser({ data: { name } }))).user;
+        await q(sb.from("members").update({ name }).eq("user_id", me.id)); // lista de colaboradores
+        d.querySelector("h3").textContent = name;
+        refresh().catch(() => {});
+      });
+    };
+    nome.onkeydown = e => { if (e.key === "Enter") at("name").click(); };
     at("close").onclick = () => d.close();
     word.oninput = () => at("delete").disabled = word.value.trim().toUpperCase() !== "EXCLUIR";
     at("delete").onclick = () => work("Excluindo a conta… não feche o site.", async () => {
