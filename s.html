@@ -2,121 +2,222 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VAUS</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>VAUS Player</title>
 <style>
-:root{color-scheme:dark}
-body{margin:0 auto;max-width:460px;padding:16px;background:#000;color:#d6d6d6;font:16px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
-img,audio{width:100%}img{border-radius:16px}
-section{border-top:1px solid #2a2a2a;padding:10px 0}
-button{background:#111;color:inherit;border:1px solid #2a2a2a;border-radius:8px;margin-right:8px;padding:6px 10px}
-.note{display:none;border:1px solid #2a2a2a;border-radius:8px;padding:8px}.note.open{display:block}input,textarea{box-sizing:border-box;width:100%;background:#111;color:inherit;border:1px solid #2a2a2a;border-radius:8px;padding:8px;font:inherit;margin-bottom:6px}
-.social{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px}
-.social .like{display:grid;place-items:center;width:44px;height:44px;margin:0 0 0 -9px;padding:0;border:0;background:none}
-.like svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.6}
-.like[aria-pressed="true"] svg{fill:#ff375f;stroke:#ff375f}
-.social span:last-child{margin-left:auto;color:#8a8a8a}
-footer{color:#8a8a8a;text-align:center;margin-top:24px}
+:root{color-scheme:dark;--bg:#000;--card:#1c1c1e;--line:#2c2c2e;--fg:#d1d1d6;--mut:#98989f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{width:min(100%,460px);margin:auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px}
+h1{margin:0;font-size:32px;letter-spacing:-.5px;font-weight:800}
+.sub{font-size:15px;color:var(--mut)}
+h2{font-size:17px;margin:22px 0 10px;color:var(--fg);font-weight:650}
+button{font:inherit;color:inherit;background:var(--card);border:0;border-radius:14px;min-height:40px;padding:7px 13px;cursor:pointer}
+button:active{opacity:.6}
+button:focus-visible{outline:2px solid #d1d1d6;outline-offset:2px}
+.cover{position:relative;width:100%;aspect-ratio:1;border-radius:16px;background:#111;overflow:hidden;display:grid;place-items:center;color:var(--mut);box-shadow:0 16px 36px rgba(0,0,0,.6)}
+.cover img{width:100%;height:100%;object-fit:cover}
+#full{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:40px;padding:0;background:rgba(0,0,0,.58);border-radius:50%;font-size:20px}
+#albumTitle{font-size:14px;color:var(--mut);margin:16px 0 2px}
+#trackName{font-size:21px;font-weight:700;margin:2px 0 0;overflow-wrap:anywhere}
+#seek{width:100%;accent-color:var(--fg);height:32px;margin:14px 0 0}
+.times{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.controls{display:flex;justify-content:space-between;align-items:center;margin:12px 0 14px}
+.controls button{display:grid;place-items:center;width:45px;height:54px;padding:0;background:none;color:var(--mut)}
+.controls button[aria-pressed=true]{color:#fff}
+.controls svg{width:25px;height:25px;fill:currentColor}
+.controls button[aria-pressed=true]::after{content:"";position:absolute;margin-top:48px;width:5px;height:5px;border-radius:50%;background:#fff}
+.controls #play{width:72px;height:72px;border:1px solid #d1d1d6;border-radius:50%}
+#play .pause{display:none}#play.playing .pause{display:block}#play.playing .go{display:none}
+#volume{display:flex;align-items:center;gap:9px;margin:8px 0 20px;color:var(--mut);font-size:13px}
+#volume input{flex:1;min-width:0;accent-color:var(--fg)}
+#volume button{min-height:36px;font-size:13px}
+.social{display:flex;align-items:center;gap:7px;min-height:46px;font-size:14px;font-variant-numeric:tabular-nums}
+.like{display:grid;place-items:center;width:44px;height:44px;margin-left:-9px;padding:0;background:none}
+.like svg{width:27px;height:27px;fill:none;stroke:#fff;stroke-width:1.6}
+.like[aria-pressed=true] svg{fill:#ff375f;stroke:#ff375f}
+.plays{margin-left:auto;color:var(--mut)}
+.track{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 8px;padding:9px;background:#111;border:1px solid transparent}
+.track.active{border-color:#777}
+.track .n{flex:1;min-width:0;overflow-wrap:anywhere}
+.track small{color:var(--mut);font-size:12px}
+.track .playmark{font-size:15px}
+.noteArea{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.noteArea button{margin:4px 5px 4px 0}
+.notePanel{display:none;background:#111;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}
+.notePanel.open{display:block}
+.notePanel input,.notePanel textarea{display:block;width:100%;margin:7px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#1c1c1e;color:var(--fg);font:inherit}
+.notePanel textarea{resize:vertical}
+footer{color:var(--mut);text-align:center;font-size:12px;margin:28px 0 10px}
+.msg{color:var(--mut);font-size:14px}
 </style>
 </head>
 <body>
-<main id="m">Carregando…</main>
+<div class="wrap">
+<header><div><h1>VAUS</h1><div class="sub">Player</div></div></header>
+<main id="main"><p class="msg">Carregando…</p></main>
 <footer>Criado por Patrick de Oliveira.<br>Sem uso comercial, apenas para testes.</footer>
+</div>
+<audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="entrar.js"></script>
 <script>
-const URL_ = "https://qdunspxhtgpcqatqimqw.supabase.co", KEY = "sb_publishable_GQ_KAWbi2J1WENon09zFCw_m7_a7Qpd";
-const el = (tag, text = "", props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props);
-const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
-const rpc = async (name, args) => {
-  const r = await fetch(URL_ + "/rest/v1/rpc/" + name, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(args) });
-  const d = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(d?.message || "erro " + r.status);
-  return d;
-};
-const code = new URLSearchParams(location.search).get("s");
-function notesArea(audio, path) {
-  const box = el("div"), marks = el("p"), panel = el("div", "", { className: "note" });
-  let at = 0, notes = [];
-  const list = el("div"), who = el("input", "", { placeholder: "Seu nome", maxLength: 60 }), text = el("textarea", "", { placeholder: "Sua nota", maxLength: 4000, rows: 2 }), warn = el("p");
-  const near = (n, t) => Math.abs(n.at - t) < 1;
-  const draw = () => {
-    const points = [];
-    for (const n of notes) if (!points.some(t => near(n, t))) points.push(n.at);
-    marks.replaceChildren(...points.map(t => el("button", "✎ " + clock(t), { onclick: () => open(t) })));
-    list.replaceChildren(...notes.filter(n => near(n, at)).map(n => el("p", (n.done ? "✓ " : "") + n.text + (n.author ? " — " + n.author : ""))));
-  };
-  const load = async () => { notes = (await rpc("share_notes", { p_code: code }))[path] || []; draw(); };
-  const open = t => { at = t; audio.currentTime = t; panel.classList.add("open"); title.textContent = "Nota em " + clock(t); warn.textContent = ""; draw(); };
-  const title = el("strong");
-  const save = el("button", "Salvar nota", { onclick: async () => {
-    if (!text.value.trim()) return;
-    save.disabled = true;
-    try { await rpc("share_add_note", { p_code: code, p_path: path, p_at: at, p_text: text.value, p_author: who.value }); text.value = ""; await load(); warn.textContent = "Nota salva."; }
-    catch (e) { warn.textContent = "Não deu certo: " + e.message; }
-    save.disabled = false;
-  } });
-  panel.append(title, list, who, text, save, el("button", "Fechar", { onclick: () => panel.classList.remove("open") }), warn);
-  box.append(el("button", "Anotar neste ponto", { onclick: () => { open(audio.currentTime); text.focus(); } }), marks, panel);
-  load().catch(e => marks.textContent = "Notas indisponíveis: " + e.message);
-  return box;
+const URL_="https://qdunspxhtgpcqatqimqw.supabase.co";
+const KEY="sb_publishable_GQ_KAWbi2J1WENon09zFCw_m7_a7Qpd";
+const sb=window.supabase?.createClient(URL_,KEY);
+const main=document.getElementById("main"), audio=document.getElementById("audio");
+const code=new URLSearchParams(location.search).get("s");
+const el=(tag,props={},...children)=>{const n=document.createElement(tag);Object.assign(n,props);for(const c of children.flat())if(c!=null)n.append(c instanceof Node?c:document.createTextNode(String(c)));return n};
+const clock=s=>Number.isFinite(s)?Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0"):"0:00";
+const count=(n,a,b)=>new Intl.NumberFormat("pt-BR",{notation:"compact"}).format(n||0)+" "+((n||0)===1?a:b);
+const rpc=async(name,args)=>{const r=await fetch(URL_+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(d?.message||"Erro "+r.status);return d};
+const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.3 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.1-8.5 11.3-8.5 11.3z"/></svg>';
+let data, tracks=[], current=0, shareKind="album", stats={}, heard=0,last=0,counted=false, loadingLike=false, shuffle=false, repeat=false;
+const currentTrack=()=>tracks[current];
+function trackPath(t){try{return decodeURIComponent(new URL(t.url,location.href).pathname.split("/vaus/")[1]||"")}catch{return ""}}
+async function account(){try{return hasAccount((await sb.auth.getSession()).data.session?.user)}catch{return false}}
+function paintSocial(){
+ const t=currentTrack(), row=t&&stats[trackPath(t)], box=document.getElementById("social");
+ if(!box)return; box.hidden=!row;
+ if(row){const heart=box.querySelector(".like");heart.setAttribute("aria-pressed",String(!!row.liked));box.querySelector(".likes").textContent=count(row.likes,"curtida","curtidas");box.querySelector(".plays").textContent=count(row.plays,"reprodução","reproduções")}
 }
-// curtidas e reproduções: todos veem; só quem tem conta curte e conta
-const sb = window.supabase?.createClient(URL_, KEY);
-const rows = {}; // caminho da faixa -> { data, paint }
-const account = async () => hasAccount((await sb.auth.getSession()).data.session?.user);
-async function loadStats() {
-  const { data } = await sb.rpc("share_stats", { p_code: code });
-  for (const r of data || []) if (rows[r.path]) { rows[r.path].data = r; rows[r.path].paint(); }
+async function loadStats(){
+ const {data:rows,error}=await sb.rpc("share_stats",{p_code:code});
+ if(error)throw error;
+ for(const r of rows||[])stats[r.path]=r;
+ paintSocial();
 }
-function social(audio, path) {
-  const box = el("div", "", { className: "social", hidden: true }), likes = el("strong"), plays = el("span");
-  const heart = el("button", "", { type: "button", className: "like", ariaLabel: "Curtir" });
-  heart.innerHTML = HEART;
-  const row = rows[path] = { data: null, paint() {
-    box.hidden = false;
-    heart.setAttribute("aria-pressed", String(row.data.liked));
-    likes.textContent = count(row.data.likes, "curtida", "curtidas");
-    plays.textContent = count(row.data.plays, "reprodução", "reproduções");
-  } };
-  heart.onclick = async () => {
-    if (!await account()) return loginBox(sb, { after: loadStats });
-    heart.disabled = true;
-    const { error } = await sb.rpc("share_like", { p_code: code, p_path: path, p_on: !row.data.liked });
-    if (error) alert("Não deu certo: " + error.message);
-    await loadStats(); heart.disabled = false;
-  };
-  let heard = 0, last = 0, counted = false;
-  audio.addEventListener("timeupdate", async () => {
-    const t = audio.currentTime;
-    if (t < 1 && last > audio.duration - 2) { heard = 0; counted = false; }
-    if (!audio.paused && t > last && t - last < 2) heard += t - last;
-    last = t;
-    if (counted || heard < Math.min(15, audio.duration / 2)) return;
-    counted = true;
-    if (await account()) { await sb.rpc("share_play", { p_code: code, p_path: path }); await loadStats(); }
-  });
-  box.append(heart, likes, plays);
-  return box;
+async function like(){
+ const t=currentTrack(),path=t&&trackPath(t),row=stats[path];
+ if(!row||loadingLike)return;
+ if(!await account())return loginBox(sb,{after:loadStats});
+ loadingLike=true;
+ const next=!row.liked,old={...row};row.liked=next;row.likes+=next?1:-1;paintSocial();
+ const {error}=await sb.rpc("share_like",{p_code:code,p_path:path,p_on:next});
+ if(error){stats[path]=old;alert("Não deu certo: "+error.message)}
+ else await loadStats();
+ loadingLike=false;
 }
-(async () => {
-  const m = document.getElementById("m");
-  try {
-    const r = await fetch(URL_ + "/functions/v1/share", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || d.message);
-    m.replaceChildren(el("h1", d.title));
-    if (d.cover) m.append(el("img", "", { src: d.cover, alt: "" }));
-    if (d.project) m.append(el("p", "Programa: " + d.project.daw), el("p", d.project.note));
-    for (const t of d.tracks) {
-      const audio = el("audio", "", { controls: true, preload: "none", src: t.url });
-      audio.onplay = () => document.querySelectorAll("audio").forEach(a => a !== audio && a.pause());
-      const s = el("section"), path = decodeURIComponent(new URL(t.url).pathname.split("/vaus/")[1] || "");
-      s.append(el("h3", t.name), audio, ...(sb ? [social(audio, path)] : []), notesArea(audio, path));
-      m.append(s);
-    }
-    if (sb) await loadStats();
-  } catch (e) { m.textContent = "Não deu certo: " + e.message; }
+function drawTrack(){
+ const t=currentTrack();if(!t)return;
+ document.getElementById("trackName").textContent=t.name;
+ document.getElementById("trackIndex").textContent=(current+1)+" / "+tracks.length;
+ const cover=document.getElementById("cover");
+ const full=el("button",{id:"full",type:"button","aria-label":"Tela cheia","aria-pressed":"false"},"⛶");
+ full.onclick=()=>{const box=document.querySelector(".wrap");if(!document.fullscreenElement)box.requestFullscreen?.().catch(()=>{});else document.exitFullscreen?.().catch(()=>{})};
+ cover.replaceChildren(data.cover?el("img",{src:data.cover,alt:"Capa do álbum"}):el("span",{},"VAUS"),full);
+ document.getElementById("albumTitle").textContent=data.title||"";
+ document.querySelectorAll(".track").forEach((b,i)=>{b.classList.toggle("active",i===current);b.querySelector(".playmark").textContent=i===current?"●":"▶"});
+ document.getElementById("seek").value=0;document.getElementById("now").textContent="0:00";document.getElementById("duration").textContent="0:00";
+ audio.src=t.url;audio.load();heard=0;last=0;counted=false;
+ paintSocial();updateMedia();
+}
+function play(){audio.play().catch(()=>{})}
+function select(i,autoplay=true){if(i<0||i>=tracks.length)return;current=i;drawTrack();if(autoplay)play()}
+function nextTrack(){if(shuffle&&tracks.length>1){let i=current;while(i===current)i=Math.floor(Math.random()*tracks.length);select(i)}else if(current<tracks.length-1)select(current+1)}
+function prevTrack(){if(shuffle&&tracks.length>1){let i=current;while(i===current)i=Math.floor(Math.random()*tracks.length);select(i)}else select(Math.max(0,current-1))}
+function paintPlay(){const b=document.getElementById("play");if(!b)return;b.classList.toggle("playing",!audio.paused);b.setAttribute("aria-label",audio.paused?"Tocar":"Pausar")}
+function updateMedia(){
+ if(!("mediaSession"in navigator)||!currentTrack())return;
+ const t=currentTrack();
+ try{navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:"VAUS",album:data.title||"VAUS",artwork:data.cover?[{src:data.cover,sizes:"512x512"}]:[]})}catch{}
+ try{navigator.mediaSession.playbackState=audio.paused?"paused":"playing"}catch{}
+ if(Number.isFinite(audio.duration)&&audio.duration>0)try{navigator.mediaSession.setPositionState({duration:audio.duration,playbackRate:audio.playbackRate||1,position:Math.min(audio.currentTime,audio.duration)})}catch{}
+}
+function buildPlayer(){
+ main.replaceChildren(
+  el("div",{id:"cover",className:"cover"}),
+  el("p",{id:"albumTitle"}),
+  el("div",{id:"trackName"}),
+  el("div",{id:"social",className:"social",hidden:true},
+    el("button",{type:"button",className:"like","aria-label":"Curtir",innerHTML:HEART}),
+    el("strong",{className:"likes"}),
+    el("span",{className:"plays"})),
+  el("input",{id:"seek",type:"range",min:"0",max:"1000",value:"0","aria-label":"Posição da música"}),
+  el("div",{className:"times"},el("span",{id:"now"},"0:00"),el("span",{id:"duration"},"0:00")),
+  el("div",{className:"controls"},
+   el("button",{id:"shuffle",type:"button","aria-label":"Ordem aleatória","aria-pressed":"false",innerHTML:'<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2 7h3c5 0 7 10 12 10h3M2 17h3c2 0 3.5-1.5 4.7-3.3M12.5 10.2C13.7 8.5 15 7 17 7h3M18 4.5 20.5 7 18 9.5M18 14.5 20.5 17 18 19.5"/></svg>'}),
+   el("button",{id:"prev",type:"button","aria-label":"Música anterior",innerHTML:'<svg viewBox="0 0 24 24"><path d="M5 5h2.5v14H5zM19 5v14L8 12z"/></svg>'}),
+   el("button",{id:"play",type:"button","aria-label":"Tocar",innerHTML:'<svg class="go" viewBox="0 0 24 24"><path d="M8 4.5 20 12 8 19.5z"/></svg><svg class="pause" viewBox="0 0 24 24"><path d="M6.5 4.5H10v15H6.5zM14 4.5h3.5v15H14z"/></svg>'}),
+   el("button",{id:"next",type:"button","aria-label":"Próxima música",innerHTML:'<svg viewBox="0 0 24 24"><path d="M17 5h2.5v14H17zM5 5l11 7-11 7z"/></svg>'}),
+   el("button",{id:"repeat",type:"button","aria-label":"Repetir música","aria-pressed":"false",innerHTML:'<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M4 12v-1a4 4 0 0 1 4-4h11M16.5 4.5 19 7l-2.5 2.5M20 12v1a4 4 0 0 1-4 4H5M7.5 14.5 5 17l2.5 2.5"/></svg>'})),
+  el("div",{id:"volume"},el("button",{id:"mute",type:"button"},"Silenciar"),el("input",{id:"vol",type:"range",min:"0",max:"100",value:"100","aria-label":"Volume"})),
+  el("p",{className:"msg"},el("span",{id:"trackIndex"})),
+  el("h2",{},"Faixas"),
+  el("div",{id:"playlist"}),
+  el("div",{id:"notesHost"})
+ );
+ document.querySelector(".like").onclick=like;
+ document.getElementById("play").onclick=()=>audio.paused?play():audio.pause();
+ document.getElementById("prev").onclick=prevTrack;
+ document.getElementById("next").onclick=()=>nextTrack();
+ document.getElementById("shuffle").onclick=()=>{shuffle=!shuffle;document.getElementById("shuffle").setAttribute("aria-pressed",String(shuffle))};
+ document.getElementById("repeat").onclick=()=>{repeat=!repeat;audio.loop=repeat;document.getElementById("repeat").setAttribute("aria-pressed",String(repeat))};
+ document.getElementById("seek").oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(e.target.value)/1000*audio.duration};
+ document.getElementById("mute").onclick=()=>{audio.muted=!audio.muted;document.getElementById("mute").textContent=audio.muted?"Ativar som":"Silenciar"};
+ document.getElementById("vol").oninput=e=>audio.volume=Number(e.target.value)/100;
+ document.getElementById("playlist").replaceChildren(...tracks.map((t,i)=>el("button",{type:"button",className:"track",onclick:()=>select(i)},el("span",{className:"playmark"},"▶"),el("span",{className:"n"},t.name),el("small",{},clock(t.duration||0)))));
+ audio.addEventListener("play",()=>{paintPlay();updateMedia()});
+ audio.addEventListener("pause",()=>{paintPlay();updateMedia()});
+ audio.addEventListener("loadedmetadata",()=>{document.getElementById("duration").textContent=clock(audio.duration);updateMedia()});
+ audio.addEventListener("timeupdate",()=>{
+  document.getElementById("now").textContent=clock(audio.currentTime);
+  if(audio.duration)document.getElementById("seek").value=audio.currentTime/audio.duration*1000;
+  updateMedia();
+  const t=audio.currentTime;
+  if(t<1&&last>audio.duration-2){heard=0;counted=false}
+  if(!audio.paused&&t>last&&t-last<2)heard+=t-last;
+  last=t;
+  if(!counted&&heard>=Math.min(15,audio.duration/2)){counted=true;countPlay()}
+ });
+ audio.addEventListener("ended",()=>{if(current<tracks.length-1)nextTrack();else paintPlay()});
+ if("mediaSession"in navigator){
+  const ms=navigator.mediaSession;
+  const handlers={play, pause:()=>audio.pause(),previoustrack:prevTrack,nexttrack:nextTrack,seekto:d=>{if(Number.isFinite(d.seekTime))audio.currentTime=Math.max(0,Math.min(audio.duration,d.seekTime))},seekbackward:d=>audio.currentTime=Math.max(0,audio.currentTime-(d.seekOffset||10)),seekforward:d=>audio.currentTime=Math.min(audio.duration,audio.currentTime+(d.seekOffset||10))};
+  for(const [k,fn] of Object.entries(handlers))try{ms.setActionHandler(k,fn)}catch{}
+ }
+ drawTrack();
+}
+async function countPlay(){
+ if(!await account())return;
+ const t=currentTrack(),path=trackPath(t);
+ try{await sb.rpc("share_play",{p_code:code,p_path:path});await loadStats()}catch{}
+}
+function notesArea(audio,path){
+ const box=el("div",{className:"noteArea"}),marks=el("div"),panel=el("div",{className:"notePanel"});
+ let at=0,notes=[];
+ const who=el("input",{placeholder:"Seu nome",maxLength:60}),text=el("textarea",{placeholder:"Sua nota",maxLength:4000,rows:2}),warn=el("p",{className:"msg"});
+ const title=el("strong");
+ const draw=()=>{const points=[];for(const n of notes)if(!points.some(x=>Math.abs(x-n.at)<1))points.push(n.at);marks.replaceChildren(...points.map(t=>el("button",{type:"button",onclick:()=>open(t)},"✎ "+clock(t))));};
+ const load=async()=>{notes=(await rpc("share_notes",{p_code:code}))[path]||[];draw()};
+ const open=t=>{at=t;audio.currentTime=t;panel.classList.add("open");title.textContent="Nota em "+clock(t);warn.textContent="";panel.querySelector("#noteList").replaceChildren(...notes.filter(n=>Math.abs(n.at-at)<1).map(n=>el("p",{},(n.done?"✓ ":"")+n.text+(n.author?" — "+n.author:""))))};
+ const save=el("button",{type:"button",onclick:async()=>{if(!text.value.trim())return;save.disabled=true;try{await rpc("share_add_note",{p_code:code,p_path:path,p_at:at,p_text:text.value,p_author:who.value});text.value="";await load();warn.textContent="Nota salva."}catch(e){warn.textContent="Não deu certo: "+e.message}save.disabled=false}},"Salvar nota");
+ panel.append(title,el("div",{id:"noteList"}),who,text,save,el("button",{type:"button",onclick:()=>panel.classList.remove("open")},"Fechar"),warn);
+ box.append(el("button",{type:"button",onclick:()=>open(audio.currentTime)},"Anotar neste ponto"),marks,panel);
+ load().catch(e=>warn.textContent="Notas indisponíveis: "+e.message);
+ return box;
+}
+(async()=>{
+ try{
+  if(!code)throw new Error("Link inválido.");
+  const [r,kind]=await Promise.all([
+   fetch(URL_+"/functions/v1/share",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({code})}),
+   rpc("share_kind",{p_code:code})
+  ]);
+  data=await r.json();if(!r.ok)throw new Error(data.error||data.message||"Link indisponível.");
+  shareKind=kind||"album";tracks=data.tracks||[];
+  if(!tracks.length)throw new Error("Este link não tem músicas disponíveis.");
+  buildPlayer();
+  // Links de álbum são estritamente "só ouvir": sem notas nem qualquer ferramenta de edição.
+  if(shareKind!=="album"){
+   const host=document.getElementById("notesHost");
+   host.append(notesArea(audio,trackPath(currentTrack())));
+  }
+  await loadStats();
+ }catch(e){main.replaceChildren(el("p",{className:"msg"}, "Não foi possível abrir: "+e.message))}
 })();
 </script>
 </body>

@@ -553,15 +553,67 @@ else {
 // ---------- controles na tela bloqueada ----------
 if ("mediaSession" in navigator) {
   const ms = navigator.mediaSession;
-  audio.addEventListener("playing", () => {
+  let lastPositionUpdate = 0;
+
+  function updateMediaMetadata() {
     if (!cur) return;
-    const a = albums.find(x => x.id === cur.album_id), art = urls[cur.cover_path || a?.cover_path];
-    ms.metadata = new MediaMetadata({ title: cur.name, artist: "VAUS", album: a?.name || "", artwork: art ? [{ src: art, sizes: "700x700", type: "image/jpeg" }] : [] });
-  });
+    const a = albums.find(x => x.id === cur.album_id);
+    const art = urls[cur.cover_path || a?.cover_path];
+    const ext = (cur.cover_path || a?.cover_path || "").split(".").pop()?.toLowerCase();
+    const mime = ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" })[ext] || "image/*";
+    try {
+      ms.metadata = new MediaMetadata({
+        title: cur.name,
+        artist: "VAUS",
+        album: a?.name || "",
+        artwork: art ? [{ src: art, sizes: "512x512", type: mime }] : []
+      });
+    } catch {}
+  }
+
+  function updateMediaState() {
+    try { ms.playbackState = audio.paused ? "paused" : "playing"; } catch {}
+    if (!cur || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    const now = Date.now();
+    if (now - lastPositionUpdate < 900 && !audio.paused) return;
+    lastPositionUpdate = now;
+    try {
+      ms.setPositionState({
+        duration: audio.duration,
+        playbackRate: audio.playbackRate || 1,
+        position: Math.max(0, Math.min(audio.currentTime || 0, audio.duration))
+      });
+    } catch {}
+  }
+
   const actions = {
-    play: start, pause: () => audio.pause(),
-    previoustrack: () => $("prev").onclick(), nexttrack: () => step(1),
-    seekto: d => { audio.currentTime = d.seekTime; }
+    play: () => start(),
+    pause: () => audio.pause(),
+    previoustrack: () => step(-1),
+    nexttrack: () => step(1),
+    seekto: d => {
+      if (Number.isFinite(d.seekTime) && Number.isFinite(audio.duration)) {
+        audio.currentTime = Math.max(0, Math.min(d.seekTime, audio.duration));
+        updateMediaState();
+      }
+    },
+    seekbackward: d => {
+      if (Number.isFinite(audio.duration)) audio.currentTime = Math.max(0, audio.currentTime - (d.seekOffset || 10));
+      updateMediaState();
+    },
+    seekforward: d => {
+      if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, audio.currentTime + (d.seekOffset || 10));
+      updateMediaState();
+    }
   };
-  for (const [name, fn] of Object.entries(actions)) try { ms.setActionHandler(name, fn); } catch {}
+  for (const [name, fn] of Object.entries(actions)) {
+    try { ms.setActionHandler(name, fn); } catch {}
+  }
+  audio.addEventListener("loadedmetadata", () => { updateMediaMetadata(); updateMediaState(); });
+  audio.addEventListener("durationchange", updateMediaState);
+  audio.addEventListener("playing", () => { updateMediaMetadata(); updateMediaState(); });
+  audio.addEventListener("play", updateMediaState);
+  audio.addEventListener("pause", updateMediaState);
+  audio.addEventListener("timeupdate", updateMediaState);
+  audio.addEventListener("ratechange", updateMediaState);
 }

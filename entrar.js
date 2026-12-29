@@ -10,13 +10,16 @@ function loginBox(sb, { note = "", before, after } = {}) {
   const d = document.createElement("dialog");
   d.id = "loginBox";
   d.innerHTML = `<style>
-#loginBox{width:min(340px,calc(100% - 32px));border:0;border-radius:20px;padding:20px;background:#1c1c1e;color:#d1d1d6;font:15px/1.4 -apple-system,system-ui,sans-serif;text-align:center}
-#loginBox::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-#loginBox h3{margin:0 0 4px;font-size:17px;color:#fff}
-#loginBox p{margin:0 0 12px;color:#98989f;font-size:13px}
-#loginBox input{box-sizing:border-box;width:100%;margin:0 0 8px;min-height:44px;padding:6px 12px;border:0;border-radius:10px;background:#2c2c2e;color:#fff;font:inherit;font-size:16px}
-#loginBox button{width:100%;margin:4px 0 0;min-height:44px;border:0;border-radius:12px;background:none;color:#0a84ff;font:inherit;cursor:pointer}
-#loginBox button[type=submit]{background:#0a84ff;color:#fff;font-weight:600}
+#loginBox{box-sizing:border-box;width:min(360px,calc(100% - 32px));border:1px solid #2c2c2e;border-radius:18px;padding:22px;background:#111;color:#d1d1d6;font:15px/1.45 -apple-system,system-ui,sans-serif;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+#loginBox::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#loginBox h3{margin:0 0 6px;font-size:19px;color:#f2f2f2;font-weight:650}
+#loginBox p{margin:0 0 14px;color:#98989f;font-size:13px}
+#loginBox input{box-sizing:border-box;width:100%;margin:0 0 9px;min-height:46px;padding:8px 12px;border:1px solid #2c2c2e;border-radius:10px;background:#1c1c1e;color:#f2f2f2;font:inherit;font-size:16px;outline:none}
+#loginBox input:focus{border-color:#777}
+#loginBox button{width:100%;margin:5px 0 0;min-height:44px;border:1px solid #2c2c2e;border-radius:11px;background:#1c1c1e;color:#d1d1d6;font:inherit;cursor:pointer}
+#loginBox button[type=submit]{background:#d1d1d6;border-color:#d1d1d6;color:#000;font-weight:650}
+#loginBox button:disabled{opacity:.5}
+#loginBox [role=alert]{color:#d6d6d6}
 #loginBox [hidden]{display:none}
 </style>
 <form>
