@@ -118,7 +118,7 @@ function drawTrack(){
  const cover=document.getElementById("cover");
  const full=el("button",{id:"full",type:"button","aria-label":"Tela cheia","aria-pressed":"false"},"⛶");
  full.onclick=async()=>{
-  const box=full.closest(".wrap");
+ const box=document.getElementById("main");
   try{
     if(!document.fullscreenElement){
       await (box||document.documentElement).requestFullscreen();
