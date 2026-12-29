@@ -97,3 +97,6 @@ fullBtn.onclick = () => setFull(!document.body.classList.contains("full"));
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setFull(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("full")) setFull(false); });
 }
+
+// perfil (foto e exclusão de conta): carrega depois do app.js
+addEventListener("load", () => document.body.append(Object.assign(document.createElement("script"), { src: "perfil.js" })));
