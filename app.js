@@ -71,6 +71,12 @@ async function loadAlbums() {
     if (!saved.length && navigator.onLine) throw e;
     albums = saved; offline = true;
   }
+  if (!offline) {
+    // álbum que sumiu da lista (removido ou excluído): sai também deste aparelho
+    const has = id => albums.some(a => a.id === id);
+    for (const a of saved) if (!has(a.id)) forget(await Offline.remove(user.id, a.id));
+    if (cur && !has(cur.album_id)) stop();
+  }
   await sign(albums.map(a => a.cover_path));
   album = albums.find(a => a.id === album?.id) || null;
 }
@@ -96,6 +102,15 @@ async function loadAlbum() {
   // álbum já baixado: atualiza nomes e notas guardados no aparelho
   if (Offline.get(user.id, id)) await Offline.save(user.id, album, t).then(forget).catch(() => {});
 }
+// confere se o dono removeu esta conta enquanto o site estava aberto
+async function checkAccess() {
+  if (!user || !albums.length || offline || !navigator.onLine || document.hidden) return;
+  const { data, error } = await sb.from("albums").select("id");
+  if (error || !user || albums.every(a => data.some(d => d.id === a.id))) return;
+  await run(refresh);
+}
+setInterval(checkAccess, 30000);
+document.addEventListener("visibilitychange", checkAccess);
 // ---------- baixar álbum ----------
 const forget = removed => removed.forEach(p => delete urls[p]);
 let downloading = null; // { id, text }
@@ -258,7 +273,9 @@ function renderAlbums() {
     downloadBox(a),
     shareBox("album", a.id, a.id, "Compartilhar álbum (só ouvir)"),
     node("h2", { className: "gap", textContent: "Colaboradores" }),
-    node("p", { textContent: (a.members || []).map(m => m.name).join(", ") }),
+    ...(a.members || []).map(m => node("div", { className: "line" },
+      node("span", { style: "flex:1;min-width:0;overflow-wrap:anywhere", textContent: m.name + (m.user_id === a.owner ? " (dono)" : "") }),
+      mine && m.user_id !== a.owner ? removeButton(a, m) : "")),
     node("p", { className: "msg", textContent: "Quem abrir este link e criar conta entra no álbum e pode editar. Envie só para quem você confia." }),
     invite, node("div", { style: "height:8px" }), copy,
     mine ? twice("Excluir álbum e todos os arquivos", async () => {
@@ -268,6 +285,15 @@ function renderAlbums() {
       if (cur?.album_id === a.id) stop();
       album = null; await refresh();
     }) : "");
+}
+function removeButton(a, m) {
+  const b = twice("Remover", async () => {
+    await q(sb.rpc("remove_member", { p_album: a.id, p_user: m.user_id }));
+    await refresh();
+    say(m.name + " foi removido. O link de convite mudou: copie o novo para convidar alguém.");
+  });
+  b.className = "";
+  return b;
 }
 function renderProjects() {
   const box = $("vProjects");
@@ -487,8 +513,10 @@ async function enter(session) {
     if (code && navigator.onLine) {
       try { localStorage.removeItem("vaus-convite"); } catch {}
       history.replaceState(null, "", location.pathname);
-      const id = await q(sb.rpc("join_album", { invite: code, who: myName() }));
-      await loadAlbums(); album = albums.find(a => a.id === id) || null;
+      try {
+        const id = await q(sb.rpc("join_album", { invite: code, who: myName() }));
+        await loadAlbums(); album = albums.find(a => a.id === id) || null;
+      } catch (e) { say("Não deu para entrar no álbum: " + (e.message || e)); }
     }
     await refresh();
     if (!code) await restore();
