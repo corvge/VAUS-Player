@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>VAUS</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="VAUS">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:dark;--bg:#000;--card:#111;--line:#2a2a2a;--fg:#d6d6d6;--mut:#8a8a8a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:460px;margin:0 auto;padding:16px}
+button,textarea{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 14px;cursor:pointer}
+.solid{background:var(--fg);border-color:var(--fg);color:#000;font-weight:600}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.sub{font-size:12px;letter-spacing:.5em;color:var(--mut);text-transform:uppercase}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+nav button[aria-current="true"]{background:var(--fg);color:#000;border-color:var(--fg);font-weight:600}
+h1{margin:0;font-size:26px;letter-spacing:.35em;font-weight:800}
+.msg{color:var(--mut);font-size:14px;margin:0 0 12px}
+
+.wide{width:100%;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row>*{flex:1}
+input[type=text],select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%;min-width:0}
+#cover{width:100%;aspect-ratio:1;border-radius:16px;padding:0;overflow:hidden;display:grid;place-items:center;color:var(--mut);background:var(--card)}
+#cover img,#cover video{width:100%;height:100%;object-fit:cover;display:block}
+.coverBox{position:relative}
+#albumTag{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.75);color:#fff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#volLabel{display:flex;flex:1;min-width:0;align-items:center;gap:10px}
+#name{font-size:20px;font-weight:700;margin:14px 0 2px;overflow-wrap:anywhere}
+#seek{width:100%;accent-color:var(--fg);height:32px;margin:0}
+.times{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin:10px 0 22px;padding:6px 0}
+.ctl button{position:relative;display:grid;place-items:center;flex:none;width:48px;height:56px;padding:0;background:none;border:0;color:#fff}
+.ctl svg{width:32px;height:32px;fill:currentColor}
+.ctl #play{width:92px;height:92px;border:1.5px solid #fff;border-radius:50%}
+#play .i-pause,#play.playing .i-play{display:none}
+#play.playing .i-pause{display:block}
+.ctl button[aria-pressed="true"]::after{content:"";position:absolute;bottom:2px;width:6px;height:6px;border-radius:50%;background:#fff}
+
+#volBox{display:flex;align-items:center;gap:10px;margin:-10px 0 18px;color:var(--mut);font-size:13px}
+#volDown,#volUp{flex:none;width:44px;height:44px;padding:0;font-size:22px;touch-action:manipulation}
+#volNum{flex:none;width:52px;text-align:right}
+#vol{flex:1;min-width:0;accent-color:var(--fg);height:32px;margin:0}
+#deck .ctl+#volBox{margin-top:-12px}
+
+h2{font-size:13px;color:var(--mut);letter-spacing:.15em;text-transform:uppercase;margin:0 0 8px}
+textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;resize:vertical}
+.note{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.note p{flex:1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note.done p{text-decoration:line-through;color:var(--mut)}
+.note button{min-height:36px;padding:2px 10px;font-size:14px}
+#list{margin-top:8px}
+.track{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:8px;padding:8px}
+.track.on{border-color:var(--fg)}
+.thumb{width:48px;height:48px;border-radius:8px;background:var(--line);object-fit:cover;flex:none}
+.track span{flex:1;overflow-wrap:anywhere}
+.track small{color:var(--mut)}
+#del{width:100%;margin-top:6px;color:var(--mut)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.alb{padding:8px;text-align:left;overflow-wrap:anywhere}
+.alb .thumb{width:100%;height:auto;aspect-ratio:1;display:block;margin-bottom:6px}
+.alb small{display:block;color:var(--mut)}
+.bigcover{display:block;width:60%;margin:0 auto 10px;aspect-ratio:1;padding:0;overflow:hidden;color:var(--mut)}
+.bigcover img{width:100%;height:100%;object-fit:cover;display:block}
+.line{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.line button{flex:none}
+.chip{min-height:36px;margin:0 6px 6px 0;border-radius:20px;font-size:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+h2.gap{margin-top:20px}
+
+#mini,#sheet{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:436px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#mini{display:flex;gap:10px;align-items:center}
+#miniName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#sheet{border-color:var(--fg);z-index:2}
+
+input[type=email],input[type=password]{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%;margin-bottom:8px}
+#auth input[type=text]{margin-bottom:8px}
+#marks{position:relative;height:28px}
+#marks button{position:absolute;top:2px;transform:translateX(-50%);width:24px;min-height:24px;height:24px;padding:0;border-radius:50% 50% 50% 4px;background:var(--fg);border:0;color:#000;font-size:12px}
+#marks button[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:2px}
+.link{background:none;border:0;width:100%;text-decoration:underline;color:var(--mut)}
+/* login no celular */
+@media (max-width:899px){
+.wrap:has(>#auth:not([hidden])){display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.wrap:has(>#auth:not([hidden]))>header{justify-content:center;text-align:center}
+.wrap:has(>#auth:not([hidden])) h1{padding-left:.35em}
+.wrap:has(>#auth:not([hidden])) .sub{padding-left:.5em}
+.wrap>#auth{margin:auto 0}
+.wrap:has(>#auth:not([hidden]))>footer{margin:0!important}
+}
+/* computador */
+@media (min-width:900px){
+.wrap{max-width:1200px;padding:16px 32px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr auto;column-gap:48px;align-content:start}
+.wrap>*{grid-column:1/-1;min-width:0}
+#app:not([hidden]),#vPlayer:not([hidden]){display:contents}
+.wrap>header{grid-area:1/1}
+nav{grid-area:2/1;grid-template-columns:1fr}
+.wrap>#msg{grid-area:3/1}
+#notesBox{grid-area:4/1}
+#deck,#vAlbums,#vProjects{grid-area:1/2/5/3;width:100%;justify-self:center}
+#deck{max-width:max(320px,calc(100vh - 358px));max-width:max(320px,calc(100dvh - 358px))}
+#deck #name{text-align:center;margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#deck .ctl{margin-bottom:0}
+#deck .ctl+#volBox{margin:8px 0 0}
+.wrap>footer{grid-row:5}
+.wrap:has(>#app[hidden]){display:block;max-width:460px}
+}
+
+/* visual minimalista */
+:root{--card:#1c1c1e;--line:#2c2c2e;--fg:#d1d1d6;--mut:#98989f}
+h1{letter-spacing:-.5px;font-size:32px}
+header .sub{font-size:15px;letter-spacing:0;text-transform:none}
+h2{font-size:17px;letter-spacing:0;text-transform:none;color:var(--fg)}
+button{border:0;border-radius:18px;min-height:36px;font-size:14px}
+button:active{opacity:.55}
+button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+input[type=text],input[type=email],input[type=password],select,textarea{border:0;border-radius:10px}
+nav{gap:0;background:var(--card);border-radius:10px;padding:2px}
+nav button{background:none;border-radius:8px;min-height:34px}
+nav button[aria-current="true"]{background:#48484a;color:#fff}
+#app .wide{width:auto;display:block;margin:0 auto 14px}
+#cover{display:grid;border:0;box-shadow:0 16px 36px rgba(0,0,0,.6)}
+#edit{justify-content:center;margin:10px 0 6px}
+#app #edit>*{flex:none;width:auto;margin:0;min-height:32px;font-size:13px}
+#seek{display:block;margin:0}
+.ctl{margin:8px 0 18px}
+.ctl #play{width:72px;height:72px}
+.ctl svg{width:28px;height:28px}
+.ctl button[aria-pressed="false"]{color:var(--mut)}
+.card{background:#111;border:0}
+#mini,#sheet{background:#2c2c2e;border:0;border-radius:18px}
+#miniName{background:none;font-weight:600}
+/* curtidas */
+#social{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 4px;font-size:14px;font-variant-numeric:tabular-nums}
+#like{display:grid;place-items:center;width:44px;height:44px;margin-left:-9px;padding:0;background:none;touch-action:manipulation}
+#like svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.6;transition:transform .2s}
+#like[aria-pressed="true"] svg{fill:#ff375f;stroke:#ff375f;transform:scale(1.08)}
+#likes{font-weight:600}
+#plays{margin-left:auto;color:var(--mut)}
+#cover{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.burst{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.burst svg{width:36%;fill:#fff;filter:drop-shadow(0 4px 18px rgba(0,0,0,.45));animation:burst .8s ease-out both}
+@keyframes burst{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.12);opacity:1}45%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+.stat{flex:none;color:var(--mut);font-size:12px;white-space:pre}
+/* tela cheia */
+#full{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:rgba(0,0,0,.55)}
+#full svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.full{overflow:hidden}
+body.full #deck{position:fixed;inset:0;z-index:1;box-sizing:border-box;margin:0;max-width:none;width:100%;height:100%;justify-self:stretch;overflow-y:auto;background:#000;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom))}
+body.full #deck>*{box-sizing:border-box;flex:none;width:100%;max-width:520px;margin-left:auto!important;margin-right:auto!important}
+body.full #deck>:first-child{margin-top:auto}
+body.full #deck>:last-child{margin-bottom:auto}
+body.full #deck>.coverBox{max-width:max(220px,min(520px,calc(100vh - 380px)));max-width:max(220px,min(520px,calc(100dvh - 380px)))}
+body.full #edit,body.full #marks,body.full #notes{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>VAUS</h1><div class="sub">Player</div></div><button id="out" hidden>Sair</button></header>
+<p class="msg" id="msg" role="status" hidden></p>
+<form id="auth" hidden>
+  <input type="text" id="who" placeholder="Seu nome (só ao criar conta)" autocomplete="name">
+  <input type="email" id="email" placeholder="E-mail" autocomplete="email" required>
+  <input type="password" id="pass" placeholder="Senha (mínimo 8)" autocomplete="current-password" minlength="8" required>
+  <label style="display:flex;align-items:center;gap:8px;min-height:36px"><input type="checkbox" id="remember" style="width:20px;height:20px;accent-color:var(--fg)">Lembrar meu nome e e-mail</label>
+  <div class="row"><button class="solid" id="login">Entrar</button><button type="button" id="signup">Criar conta</button></div>
+  <button type="button" class="wide" id="guest">Entrar sem conta</button>
+  <button type="button" class="link" id="forgot">Redefinir senha</button>
+  <div id="forgotBox" hidden><input type="email" id="resetEmail" placeholder="E-mail usado na conta" aria-label="E-mail usado na conta"><button type="button" class="wide solid" id="sendReset">Enviar link</button></div>
+</form>
+<div id="newpass" class="card" hidden><input type="password" id="newPass" placeholder="Nova senha (mínimo 8)" autocomplete="new-password" aria-label="Nova senha"><button type="button" class="wide solid" id="savePass">Salvar nova senha</button></div>
+<div id="app" hidden>
+<nav><button data-tab="player">Player</button><button data-tab="albums">Álbuns</button><button data-tab="projects">Projetos</button></nav>
+<main id="vPlayer">
+  <div id="deck">
+  <div class="coverBox"><button type="button" id="cover" aria-label="Opções da capa" aria-expanded="false"></button><span id="albumTag" hidden></span><button type="button" id="full" aria-label="Tela cheia" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+  <div id="name"></div>
+  <div id="social" hidden><button type="button" id="like" aria-label="Curtir" aria-pressed="false"></button><span id="likes"></span><span id="plays"></span></div>
+  <div class="row" id="edit" hidden><button id="btnName">Renomear</button><button id="btnCover">Trocar capa</button><button id="btnAnim">GIF ou vídeo</button><button id="btnNoAnim" hidden>Tirar animação</button><button id="btnNoCover" hidden>Remover capa</button><button id="delTrack">Excluir música</button></div>
+  <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posição da música">
+  <div id="marks"></div>
+  <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div id="notes" class="card" hidden></div>
+  <div class="ctl"><button type="button" id="shuffle" aria-label="Tocar em ordem aleatória" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2 7h3c5 0 7 10 12 10h3M2 17h3c2 0 3.500-1.500 4.700-3.300M12.500 10.200C13.700 8.500 15 7 17 7h3M18 4.500 20.500 7 18 9.500M18 14.500 20.500 17 18 19.500"/></svg></button><button type="button" id="prev" aria-label="Música anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2.500v14H5zM19 5v14L8 12z"/></svg></button><button type="button" id="play" aria-label="Tocar"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.500 20 12 8 19.500z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 4.500h3.500v15H6.500zM14 4.500h3.500v15H14z"/></svg></button><button type="button" id="next" aria-label="Próxima música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2.500v14H17zM5 5l11 7-11 7z"/></svg></button><button type="button" id="repeat" aria-label="Repetir esta música" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M4 12v-1a4 4 0 0 1 4-4h11M16.500 4.500 19 7l-2.500 2.500M20 12v1a4 4 0 0 1-4 4H5M7.500 14.500 5 17l2.500 2.500"/></svg></button></div>
+  <div id="volBox"><button type="button" id="mute">Silenciar</button><button type="button" id="volDown" aria-label="Diminuir volume">−</button><label id="volLabel"><input type="range" id="vol" min="0" max="100" value="100" aria-label="Volume"></label><button type="button" id="volUp" aria-label="Aumentar volume">+</button><span id="volNum"></span></div>
+  </div>
+  <section id="notesBox">
+        <button class="solid" id="addNote" style="margin:6px 0">Anotar neste ponto</button>
+    <div id="shareTrack"></div>
+  </section>
+</main>
+<main id="vAlbums" hidden></main>
+<main id="vProjects" hidden></main>
+</div>
+<input type="file" id="fAudio" multiple hidden>
+<input type="file" id="fCover" accept="image/*" hidden>
+<input type="file" id="fProj" hidden>
+<input type="file" id="fAnim" accept="image/gif,video/mp4,video/webm,video/quicktime" hidden>
+<footer class="msg" style="text-align:center;margin:24px 0 90px">Criado por Patrick de Oliveira.<br>Sem uso comercial, apenas para testes.</footer>
+</div>
+<div id="mini" hidden><button id="miniName"></button><button id="miniPlay" class="solid"></button></div>
+<audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="offline.js"></script>
+<script src="entrar.js"></script>
+<script src="curtidas.js"></script>
+<script src="app.js"></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+<script>
+// no computador, Renomear e Trocar capa ficam na esquerda
+const wide = matchMedia("(min-width:900px)"), editRow = document.getElementById("edit");
+const place = () => wide.matches ? document.getElementById("notesBox").prepend(editRow) : document.getElementById("seek").before(editRow);
+wide.addEventListener("change", place); place();
+
+// volume: no iPhone o <audio> não deixa mudar o volume, então ele passa pela Web Audio
+const player = document.getElementById("audio"), vol = document.getElementById("vol"), mute = document.getElementById("mute");
+player.volume = 0.5;
+// alguns iPhones aceitam o número mas não mudam o som, então também conferimos o aparelho
+const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const fixed = ios || player.volume !== 0.5;
+player.volume = 1;
+let level = 100, ctx, gain;
+try { level = Number(localStorage.getItem("vaus-volume") ?? 100); } catch {}
+if (!(level >= 0 && level <= 100)) level = 100;
+vol.value = level;
+
+// só liga quando o volume é usado: em 100% a música toca direto, inclusive com a tela bloqueada
+function connect() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (gain || !Ctx) return;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    ctx = new Ctx();
+    const g = ctx.createGain();
+    ctx.createMediaElementSource(player).connect(g).connect(ctx.destination);
+    gain = g;
+  } catch {}
+}
+const wake = () => { if (ctx && ctx.state !== "running") ctx.resume().then(() => apply()).catch(() => {}); };
+function apply() {
+  if (!fixed) player.volume = level / 100;
+  else if (gain) gain.gain.value = player.muted ? 0 : level / 100;
+  document.getElementById("volNum").textContent = level + "%" + (gain && ctx.state === "running" ? " ✓" : "");
+}
+// o iPhone só libera a Web Audio dentro de um toque (click ou touchend), não durante o arrasto
+function unlock() {
+  if (!fixed || (level === 100 && !gain)) return;
+  connect(); wake(); apply();
+}
+function setLevel(v) {
+  level = Math.min(100, Math.max(0, v));
+  vol.value = level;
+  apply();
+  try { localStorage.setItem("vaus-volume", level); } catch {}
+}
+document.getElementById("volDown").onclick = () => { setLevel(level - 10); unlock(); };
+document.getElementById("volUp").onclick = () => { setLevel(level + 10); unlock(); };
+mute.onclick = () => {
+  player.muted = !player.muted; mute.textContent = player.muted ? "Ativar som" : "Silenciar";
+  if (fixed) { connect(); wake(); }
+  apply();
+};
+vol.addEventListener("input", () => setLevel(Number(vol.value)));
+for (const type of ["change", "touchend"]) vol.addEventListener(type, unlock);
+document.addEventListener("click", unlock); // volume salvo: liga no primeiro toque (ex.: Tocar)
+player.addEventListener("play", wake);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !player.paused) wake(); });
+apply();
+
+// lembrar nome e e-mail (a senha nunca é salva aqui)
+const byId = id => document.getElementById(id), KEY_LOGIN = "vaus-login";
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY_LOGIN));
+  if (saved) { byId("who").value = saved.name; byId("email").value = saved.email; byId("remember").checked = true; }
+} catch {}
+const keep = () => {
+  try {
+    if (byId("remember").checked) localStorage.setItem(KEY_LOGIN, JSON.stringify({ name: byId("who").value, email: byId("email").value }));
+    else localStorage.removeItem(KEY_LOGIN);
+  } catch {}
+};
+byId("auth").addEventListener("submit", keep);
+byId("signup").addEventListener("click", keep);
+byId("remember").addEventListener("change", e => { if (!e.target.checked) keep(); });
+</script>
+<script>if (typeof HEART === "string") document.getElementById("like").innerHTML = HEART;</script>
+<script>
+// tela cheia: no iPhone o navegador não permite esconder as barras, então o player cobre a página
+const fullBtn = document.getElementById("full"), root = document.documentElement;
+function setFull(on) {
+  document.body.classList.toggle("full", on);
+  fullBtn.setAttribute("aria-pressed", String(on));
+  fullBtn.ariaLabel = on ? "Sair da tela cheia" : "Tela cheia";
+  fullBtn.querySelector("path").setAttribute("d", on ? "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" : "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
+  const change = on ? !document.fullscreenElement && root.requestFullscreen?.() : document.fullscreenElement && document.exitFullscreen();
+  if (change) change.catch(() => {});
+}
+fullBtn.onclick = () => setFull(!document.body.classList.contains("full"));
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setFull(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("full")) setFull(false); });
+</script>
+</body>
+</html>
