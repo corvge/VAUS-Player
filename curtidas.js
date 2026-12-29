@@ -68,3 +68,32 @@ function coverTap(e, single) {
   });
   document.getElementById("like").onclick = () => like();
 }
+
+// botão de tela cheia: criado aqui caso o index.html publicado não tenha
+if (!document.getElementById("full")) {
+  document.head.append(Object.assign(document.createElement("style"), { textContent: `/* tela cheia */
+#full{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:rgba(0,0,0,.55)}
+#full svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.full{overflow:hidden}
+body.full #deck{position:fixed;inset:0;z-index:1;box-sizing:border-box;margin:0;max-width:none;width:100%;height:100%;justify-self:stretch;overflow-y:auto;background:#000;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom))}
+body.full #deck>*{box-sizing:border-box;flex:none;width:100%;max-width:520px;margin-left:auto!important;margin-right:auto!important}
+body.full #deck>:first-child{margin-top:auto}
+body.full #deck>:last-child{margin-bottom:auto}
+body.full #deck>.coverBox{max-width:max(220px,min(520px,calc(100vh - 380px)));max-width:max(220px,min(520px,calc(100dvh - 380px)))}
+body.full #edit,body.full #marks,body.full #notes{display:none}
+` }));
+  document.querySelector(".coverBox").insertAdjacentHTML("beforeend", `<button type="button" id="full" aria-label="Tela cheia" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>`);
+// tela cheia: no iPhone o navegador não permite esconder as barras, então o player cobre a página
+const fullBtn = document.getElementById("full"), root = document.documentElement;
+function setFull(on) {
+  document.body.classList.toggle("full", on);
+  fullBtn.setAttribute("aria-pressed", String(on));
+  fullBtn.ariaLabel = on ? "Sair da tela cheia" : "Tela cheia";
+  fullBtn.querySelector("path").setAttribute("d", on ? "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" : "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
+  const change = on ? !document.fullscreenElement && root.requestFullscreen?.() : document.fullscreenElement && document.exitFullscreen();
+  if (change) change.catch(() => {});
+}
+fullBtn.onclick = () => setFull(!document.body.classList.contains("full"));
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setFull(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("full")) setFull(false); });
+}
