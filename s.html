@@ -72,7 +72,7 @@ const main=document.getElementById("main"), audio=document.getElementById("audio
 const code=new URLSearchParams(location.search).get("s");
 const el=(tag,props={},...children)=>{const n=document.createElement(tag);Object.assign(n,props);for(const c of children.flat())if(c!=null)n.append(c instanceof Node?c:document.createTextNode(String(c)));return n};
 const clock=s=>Number.isFinite(s)?Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0"):"0:00";
-const count=(n,a,b)=>new Intl.NumberFormat("pt-BR",{notation:"compact"}).format(n||0)+" "+((n||0)===1?a:b);
+const countShare=(n,a,b)=>new Intl.NumberFormat("pt-BR",{notation:"compact"}).format(n||0)+" "+((n||0)===1?a:b);
 const rpc=async(name,args)=>{const r=await fetch(URL_+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(d?.message||"Erro "+r.status);return d};
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.3 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.1-8.5 11.3-8.5 11.3z"/></svg>';
 let data, tracks=[], current=0, shareKind="album", stats={}, heard=0,last=0,counted=false, loadingLike=false, shuffle=false, repeat=false;
