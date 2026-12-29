@@ -1,8 +1,5 @@
 // ---------- curtidas e reproduções ----------
 let stats = {}; // id da faixa -> { likes, liked, plays }
-const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.3 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.1-8.5 11.3-8.5 11.3z"/></svg>';
-const num = n => new Intl.NumberFormat("pt-BR", { notation: "compact" }).format(n);
-const count = (n, one, many) => num(n) + " " + (n === 1 ? one : many);
 const statsLabel = id => stats[id] ? `♥ ${num(stats[id].likes)}   ▶\uFE0E ${num(stats[id].plays)}` : "";
 
 async function loadStats(albumId) {
@@ -22,7 +19,14 @@ const busy = new Set();
 async function like(on) {
   const t = cur, s = t && stats[t.id];
   if (!s || offline) return;
-  if (user.is_anonymous) return say("Para curtir, crie uma conta: toque em Sair e depois em Criar conta. Ao sair, o visitante perde o acesso ao que criou.");
+  if (!hasAccount(user)) {
+    const code = albums.find(a => a.id === t.album_id)?.code;
+    return loginBox(sb, {
+      note: "O que você criou como visitante não passa para a conta.",
+      // guarda o convite para a conta continuar neste álbum
+      before: () => { try { if (code) localStorage.setItem("vaus-convite", code); } catch {} }
+    });
+  }
   on ??= !s.liked;
   if (on) burst();
   if (on === s.liked || busy.has(t.id)) return;
@@ -57,7 +61,7 @@ function coverTap(e, single) {
     if (cur.id !== id || restarted) { id = cur.id; heard = 0; counted = false; last = t; }
     if (!a.paused && t > last && t - last < 2) heard += t - last;
     last = t;
-    if (counted || heard < Math.min(15, a.duration / 2) || !navigator.onLine) return;
+    if (counted || heard < Math.min(15, a.duration / 2) || !navigator.onLine || !hasAccount(user)) return;
     counted = true;
     const track = id;
     try { const n = await q(sb.rpc("add_play", { p_track: track })); if (stats[track]) stats[track].plays = n; paintSocial(); } catch {}
