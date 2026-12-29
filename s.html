@@ -117,7 +117,18 @@ function drawTrack(){
  document.getElementById("trackIndex").textContent=(current+1)+" / "+tracks.length;
  const cover=document.getElementById("cover");
  const full=el("button",{id:"full",type:"button","aria-label":"Tela cheia","aria-pressed":"false"},"⛶");
- full.onclick=()=>{const box=document.querySelector(".wrap");if(!document.fullscreenElement)box.requestFullscreen?.().catch(()=>{});else document.exitFullscreen?.().catch(()=>{})};
+ full.onclick=async()=>{
+  const box=full.closest(".wrap");
+  try{
+    if(!document.fullscreenElement){
+      await (box||document.documentElement).requestFullscreen();
+    }else{
+      await document.exitFullscreen();
+    }
+  }catch(e){
+    console.error("Erro ao abrir tela cheia:",e);
+  }
+};
  cover.replaceChildren(data.cover?el("img",{src:data.cover,alt:"Capa do álbum"}):el("span",{},"VAUS"),full);
  document.getElementById("albumTitle").textContent=data.title||"";
  document.querySelectorAll(".track").forEach((b,i)=>{b.classList.toggle("active",i===current);b.querySelector(".playmark").textContent=i===current?"●":"▶"});
