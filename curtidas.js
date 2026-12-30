@@ -100,3 +100,10 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && document.b
 
 // perfil (foto e exclusão de conta): carrega depois do app.js
 addEventListener("load", () => document.body.append(Object.assign(document.createElement("script"), { src: "perfil.js" })));
+
+// pasta nos quadrados sem capa; some sozinha quando entra foto, GIF ou vídeo
+document.head.append(Object.assign(document.createElement("style"), { textContent: `
+.alb div.thumb,#cover:not(:has(img,video)),.bigcover:not(:has(img)){background:#111 url(pasta.svg) center 42%/66% no-repeat}
+#cover:not(:has(img,video)),.bigcover:not(:has(img)){align-content:end;padding:0 10px 7%;font-size:13px}
+.bigcover:not(:has(img)){display:grid;justify-items:center}
+` }));
