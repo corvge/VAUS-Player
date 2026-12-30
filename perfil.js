@@ -11,7 +11,11 @@
 #perfil{box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:#000;color:#d1d1d6;overflow-y:auto;text-align:center}
 #perfil>div{max-width:428px;margin:0 auto}
 #perfil .foto{display:grid;place-items:center;width:140px;height:140px;margin:20px auto 14px;border-radius:50%;overflow:hidden;background:#1c1c1e}
+html:has(#perfil[open]){overflow:hidden}
 #perfil h3{margin:0;font-size:20px;overflow-wrap:anywhere}
+#perfil h3 button{max-width:100%;margin:0;padding:4px 10px;background:none;font:inherit;cursor:text}
+#perfil h3 button::after{content:" ✎";font-size:14px;color:#98989f}
+#perfil .nome{text-align:center}
 #perfil p{margin:4px 0 14px;color:#98989f;font-size:14px;overflow-wrap:anywhere}
 #perfil button{min-height:44px;margin:0 4px 8px;padding:6px 16px;background:#1c1c1e}
 #perfil button.solid{background:#d1d1d6;color:#000}
@@ -54,9 +58,10 @@
     d.id = "perfil";
     d.setAttribute("aria-label", "Perfil");
     d.innerHTML = `<div>
-<div class="foto"></div><h3></h3><p class="mail"></p>
-<input type="text" class="nome" aria-label="Seu nome" placeholder="Seu nome" maxlength="60" autocomplete="name">
-<button type="button" data-a="name">Salvar nome</button>
+<div class="foto"></div>
+<h3><button type="button" data-a="name" aria-label="Mudar nome"></button></h3>
+<input type="text" class="nome" aria-label="Seu nome" placeholder="Seu nome" maxlength="60" autocomplete="name" enterkeyhint="done" hidden>
+<p class="mail"></p>
 <p role="status"></p>
 <input type="file" accept="image/*" hidden>
 <button type="button" class="solid" data-a="photo"></button><button type="button" data-a="remove">Remover foto</button><br>
@@ -68,9 +73,8 @@
 <button type="button" data-a="delete" disabled>Excluir minha conta</button>
 </section></div>`;
     const at = a => d.querySelector(`[data-a=${a}]`), status = d.querySelector("[role=status]");
-    const file = d.querySelector("input[type=file]"), word = d.querySelector(".zona input"), nome = d.querySelector(".nome");
-    nome.value = myName();
-    d.querySelector("h3").textContent = myName();
+    const file = d.querySelector("input[type=file]"), word = d.querySelector(".zona input"), nome = d.querySelector(".nome"), nameBtn = at("name"), title = d.querySelector("h3");
+    nameBtn.textContent = myName();
     d.querySelector(".mail").textContent = me.email || "Entrou sem conta";
     let busy = false;
     const work = async (text, job) => {
@@ -90,17 +94,29 @@
       });
     };
     at("remove").onclick = () => work("Removendo foto…", () => setPhoto(null));
-    at("name").onclick = () => {
-      const name = nome.value.trim();
-      if (!name) return status.textContent = "Escreva seu nome.";
+    // tocar no nome abre o teclado; Enter ou tocar fora salva; Esc cancela
+    nameBtn.onclick = () => {
+      if (busy) return;
+      title.hidden = true; nome.hidden = false;
+      nome.value = nameBtn.textContent; nome.focus(); nome.select();
+    };
+    nome.onblur = () => {
+      nome.hidden = true; title.hidden = false;
+      const name = nome.value.trim(), old = nameBtn.textContent;
+      if (!name || name === old) return;
       work("Salvando nome…", async () => {
         me = (await q(sb.auth.updateUser({ data: { name } }))).user;
+        nameBtn.textContent = name;
         await q(sb.from("members").update({ name }).eq("user_id", me.id)); // lista de colaboradores
-        d.querySelector("h3").textContent = name;
         refresh().catch(() => {});
       });
     };
-    nome.onkeydown = e => { if (e.key === "Enter") at("name").click(); };
+    nome.onkeydown = e => {
+      if (e.key !== "Enter" && e.key !== "Escape") return;
+      e.preventDefault(); // Esc não fecha o perfil
+      if (e.key === "Escape") nome.value = nameBtn.textContent;
+      nome.blur();
+    };
     at("close").onclick = () => d.close();
     word.oninput = () => at("delete").disabled = word.value.trim().toUpperCase() !== "EXCLUIR";
     at("delete").onclick = () => work("Excluindo a conta… não feche o site.", async () => {
