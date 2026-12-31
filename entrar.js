@@ -58,9 +58,49 @@ function loginBox(sb, { note = "", before, after } = {}) {
     if (!data.session && creating) return say("Confirme o e-mail que enviamos e depois toque em Entrar.");
     d.close(); after?.();
   };
+  olhoSenha(pass);
   document.body.append(d);
   d.showModal();
 }
+
+// ---------- olhinho para ver a senha ----------
+const OLHO = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${d}</svg>`;
+function olhoSenha(campo) {
+  if (!campo) return;
+  if (!document.getElementById("olhoCss")) {
+    const css = document.createElement("style");
+    css.id = "olhoCss";
+    // o campo visível vira type=text, então o visual dele é repetido aqui
+    css.textContent = `
+.olho-box{display:block;position:relative;margin-bottom:8px}
+.olho-box input{box-sizing:border-box;display:block;width:100%;min-height:44px;margin:0!important;padding:6px 48px 6px 10px!important;font:inherit;color:inherit;background:var(--card);border:0;border-radius:10px}
+.olho-box>button.olho{position:absolute!important;top:0;bottom:0;right:0;display:grid;place-items:center;width:46px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:#98989f;touch-action:manipulation}
+.olho svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}`;
+    document.head.append(css);
+  }
+  const caixa = document.createElement("span"), botao = document.createElement("button");
+  caixa.className = "olho-box";
+  botao.type = "button";
+  botao.className = "olho";
+  campo.before(caixa);
+  caixa.append(campo, botao);
+  campo.autocapitalize = "off";
+  campo.spellcheck = false;
+  campo.setAttribute("autocorrect", "off");
+  const mostrar = ver => {
+    campo.type = ver ? "text" : "password";
+    botao.innerHTML = OLHO(ver ? '<path d="M4 4l16 16"/>' : "");
+    botao.setAttribute("aria-label", ver ? "Esconder senha" : "Mostrar senha");
+  };
+  botao.onmousedown = e => e.preventDefault(); // o teclado do celular não fecha
+  botao.onclick = () => mostrar(campo.type === "password");
+  // ao enviar, a senha volta a ficar escondida
+  campo.form?.addEventListener("submit", () => mostrar(false));
+  for (const id of ["signup", "savePass"]) document.getElementById(id)?.addEventListener("click", () => mostrar(false));
+  mostrar(false);
+}
+olhoSenha(document.getElementById("pass"));
+olhoSenha(document.getElementById("newPass"));
 
 // ---------- clipe sincronizado: vídeo com a mesma duração da música ----------
 // a música comanda; o vídeo (sem som) segue a linha do tempo dela
