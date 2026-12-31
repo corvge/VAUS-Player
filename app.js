@@ -192,6 +192,7 @@ function renderCover() {
   }
   const video = $("cover").querySelector("video");
   if (video) audio.paused ? video.pause() : video.play().catch(() => {});
+  ligarClipe(audio, video);
 }
 // ---------- marcadores de notas ----------
 let mark = null, draft = ""; // mark = { track, at }
@@ -467,7 +468,7 @@ let animFor = null;
 $("btnAnim").onclick = () => { if (cur) { animFor = cur; $("fAnim").click(); } };
 $("fAnim").onchange = e => { const f = e.target.files[0], t = animFor; e.target.value = ""; if (!f || !t) return; run(async () => {
   if (!/\.(gif|mp4|webm|mov)$/i.test(f.name)) throw new Error("Envie um GIF ou um vídeo MP4, WebM ou MOV");
-  if (f.size > 10 * 1024 * 1024) throw new Error("Use um GIF ou vídeo de até 10 MB");
+  if (f.size > MAX) throw new Error("Use um GIF ou vídeo de até 50 MB");
   say("Enviando animação…");
   const old = t.anim_path, change = { anim_path: await upload(f, t.album_id) };
   // GIF sem capa fixa: usa o primeiro quadro quando a música estiver parada

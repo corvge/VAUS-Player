@@ -114,6 +114,7 @@ function renderCover() {
   }
   const v = $("cover").querySelector("video");
   if (v) audio.paused ? v.pause() : v.play().catch(() => {});
+  ligarClipe(audio, v);
 }
 
 // ---------- player ----------

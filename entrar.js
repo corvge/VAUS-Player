@@ -61,3 +61,52 @@ function loginBox(sb, { note = "", before, after } = {}) {
   document.body.append(d);
   d.showModal();
 }
+
+// ---------- clipe sincronizado: vídeo com a mesma duração da música ----------
+// a música comanda; o vídeo (sem som) segue a linha do tempo dela
+let clipeAtual = null, desligarClipe = null;
+function ligarClipe(audio, video) {
+  if (video === clipeAtual) return;
+  desligarClipe?.();
+  clipeAtual = video;
+  desligarClipe = video ? sincronizarClipe(audio, video) : null;
+}
+function sincronizarClipe(audio, video) {
+  const controle = new AbortController();
+  const ouvir = (alvo, evento, fn) => alvo.addEventListener(evento, fn, { signal: controle.signal });
+  let sincronizado = false;
+
+  function alinhar(forcar) {
+    if (!sincronizado) return;
+    const alvo = Math.min(audio.currentTime, video.duration);
+    // só corrige se a diferença for perceptível, para o vídeo não engasgar
+    if (forcar || (!video.seeking && Math.abs(video.currentTime - alvo) > 0.3)) video.currentTime = alvo;
+  }
+  function tocar() {
+    if (sincronizado && !audio.paused && audio.currentTime < video.duration - 0.05) video.play().catch(() => {});
+  }
+  function verificar() {
+    // tolerância de meio segundo: os arquivos raramente batem no milésimo
+    sincronizado = Math.abs(audio.duration - video.duration) <= 0.5; // NaN = ainda carregando
+    video.loop = !sincronizado;
+    if (!sincronizado) return;
+    alinhar(true);
+    if (audio.paused) video.pause(); else tocar();
+  }
+
+  ouvir(audio, "loadedmetadata", verificar);
+  ouvir(video, "loadedmetadata", verificar);
+  ouvir(audio, "emptied", () => { sincronizado = false; video.loop = true; });
+  ouvir(audio, "play", () => { alinhar(true); tocar(); });
+  ouvir(audio, "playing", () => { alinhar(false); tocar(); });
+  ouvir(audio, "pause", () => { if (sincronizado) { video.pause(); alinhar(true); } });
+  ouvir(audio, "waiting", () => { if (sincronizado) video.pause(); });
+  ouvir(audio, "seeking", () => alinhar(true)); // avançar, voltar, arrastar
+  ouvir(audio, "seeked", () => { alinhar(true); tocar(); });
+  ouvir(audio, "timeupdate", () => { alinhar(false); if (video.paused) tocar(); });
+  ouvir(audio, "ratechange", () => { video.playbackRate = audio.playbackRate; });
+  ouvir(document, "visibilitychange", () => { if (!document.hidden) { alinhar(true); tocar(); } });
+
+  verificar();
+  return () => controle.abort();
+}
