@@ -37,6 +37,7 @@
 </div>
 <footer class="msg" style="text-align:center;margin:24px 0">
   Criado por Patrick de Oliveira — Voando Alto Underground Studios ©
+  <br><a href="termos.html" style="color:inherit">Termos</a> · <a href="privacidade.html" style="color:inherit">Privacidade</a>
 </footer>
 </div>
 <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
@@ -184,6 +185,8 @@ lockScreen(audio, {
     data = await r.json();
     if (!r.ok) throw new Error(data.error || data.message || "Link indisponível.");
     tracks = data.tracks || [];
+    // link de projeto não tem músicas: mostra o nome e o programa
+    if (data.project) return say(`Projeto "${data.project.name}" (${data.project.daw}). Para baixar os arquivos, peça o convite do álbum a quem enviou este link.`);
     if (!tracks.length) throw new Error("Este link não tem músicas disponíveis.");
     $("list").replaceChildren(...tracks.map((t, i) => {
       const b = Object.assign(document.createElement("button"), { type: "button", className: "item", onclick: () => select(i) });

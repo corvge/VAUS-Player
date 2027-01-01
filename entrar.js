@@ -29,6 +29,7 @@ function loginBox(sb, { note = "", before, after } = {}) {
 <input name="email" type="email" placeholder="E-mail" aria-label="E-mail" autocomplete="email" required>
 <input name="pass" type="password" placeholder="Senha (mínimo 8)" aria-label="Senha" autocomplete="current-password" minlength="8" required>
 <p role="alert" hidden></p>
+<p>Ao criar conta ou entrar sem conta, você aceita os <a href="termos.html" target="_blank" style="color:inherit">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" style="color:inherit">Política de Privacidade</a> e declara ter 18 anos ou mais.</p>
 <button type="submit">Entrar</button>
 <button type="button" data-a="mode">Criar conta</button>
 <button type="button" data-a="close">Agora não</button>
