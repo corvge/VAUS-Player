@@ -102,6 +102,57 @@ function olhoSenha(campo) {
 olhoSenha(document.getElementById("pass"));
 olhoSenha(document.getElementById("newPass"));
 
+// ---------- letreiro: nome grande desliza da direita para a esquerda ----------
+const VELOCIDADE = 30, PAUSA = 2000, VAO = 48; // pixels por segundo, ms parado, espaço entre as voltas
+function letreiro(alvo) {
+  if (!alvo || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!document.getElementById("letreiroCss")) {
+    const css = document.createElement("style");
+    css.id = "letreiroCss";
+    css.textContent = `
+.letreiro{white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;min-width:0}
+.letreiro>.corre{display:inline-block;vertical-align:top}
+.letreiro>.corre.anda::after{content:attr(data-copia);padding-left:${VAO}px}`;
+    document.head.append(css);
+  }
+  alvo.classList.add("letreiro");
+  let medida = "";
+  function ajustar() {
+    let corre = alvo.firstElementChild;
+    if (alvo.querySelector("input")) { medida = ""; return; } // renomeando
+    if (!corre?.classList.contains("corre")) {
+      if (!alvo.textContent) { medida = ""; return; }
+      corre = document.createElement("span");
+      corre.className = "corre";
+      corre.textContent = alvo.textContent;
+      alvo.replaceChildren(corre);
+      medida = "";
+    }
+    const caixa = alvo.clientWidth;
+    if (!caixa) return; // escondido: mede quando aparecer
+    const nova = caixa + "|" + corre.textContent;
+    if (nova === medida) return;
+    medida = nova;
+    corre.getAnimations().forEach(a => a.cancel());
+    corre.classList.remove("anda");
+    const largura = corre.getBoundingClientRect().width;
+    if (largura <= caixa + 1) return; // cabe: fica parado
+    corre.dataset.copia = corre.textContent; // segunda cópia, para a volta não ter pulo
+    corre.classList.add("anda");
+    const volta = largura + VAO, tempo = volta / VELOCIDADE * 1000;
+    corre.animate([
+      { transform: "translateX(0)", offset: 0 },
+      { transform: "translateX(0)", offset: PAUSA / (PAUSA + tempo) },
+      { transform: `translateX(${-volta}px)`, offset: 1 },
+    ], { duration: PAUSA + tempo, iterations: Infinity });
+  }
+  new MutationObserver(ajustar).observe(alvo, { childList: true });
+  new ResizeObserver(ajustar).observe(alvo);
+  ajustar();
+}
+letreiro(document.getElementById("name"));
+letreiro(document.getElementById("miniName"));
+
 // ---------- clipe sincronizado: vídeo com a mesma duração da música ----------
 // a música comanda; o vídeo (sem som) segue a linha do tempo dela
 let clipeAtual = null, desligarClipe = null;
